@@ -5,29 +5,33 @@ Web demo độc lập cho đồ án AI, mô phỏng storefront LeHai Premium Sto
 ## Phạm vi
 
 - Storefront responsive với header, danh mục, hero, promo, benefits và catalog 15 sản phẩm mẫu.
-- Trang chi tiết sản phẩm trong modal với giá, thời hạn, bảo hành, hướng dẫn, chính sách và FAQ.
-- Chat widget mô phỏng luồng hỏi theo sản phẩm.
-- AI Content Studio tại `admin.html` với dữ kiện khóa và bản nháp cần admin duyệt.
+- Trang chi tiết sản phẩm riêng tại `product.html?id=...`, giống luồng production nhưng không có tài khoản, checkout hoặc thanh toán.
+- Chat RAG gọi backend server-side; backend truy hồi dữ liệu catalog trước khi gửi context cho model.
+- AI Content Studio tại `admin.html` gọi backend để chuẩn hóa nội dung, giữ nguyên các dữ kiện khóa và chờ admin duyệt.
 
 ## Chạy local
 
-Từ thư mục này, chạy một static server:
+Từ thư mục này, chạy server demo:
 
 ```powershell
-python -m http.server 4173
+$env:LEHAI_AI_API_KEY="sk-..."
+node server.mjs
 ```
 
 Mở `http://127.0.0.1:4173/` và `http://127.0.0.1:4173/admin.html`.
 
-Không mở bằng `file://` nếu muốn dùng đầy đủ hành vi trình duyệt. Dữ liệu demo nằm trong `data.js`; có thể thay bằng API mock sau khi nhóm chốt contract.
+Không mở bằng `file://` nếu muốn dùng API. Nếu chưa cấu hình `LEHAI_AI_API_KEY`, giao diện sẽ báo rõ `AI service chưa sẵn sàng` thay vì tự trả lời giả. Có thể đổi model bằng `$env:LEHAI_AI_MODEL`.
 
 ## Tích hợp sau này
 
-Chat widget hiện trả lời mô phỏng ở frontend và được gắn nhãn `MOCK UI`. Đây không phải mô hình AI. Khi AI Service hoàn thiện, thay hàm trả lời trong `app.js` bằng request server-side tới route riêng, không đặt API key trong browser.
+Backend hiện có hai route:
 
-Thiết kế tích hợp nên dùng mô hình hybrid:
+- `POST /api/chat`: truy hồi 4 sản phẩm liên quan từ catalog, sau đó gọi model với context và quy tắc không bịa.
+- `POST /api/normalize-content`: lấy mô tả thô, gọi model trả JSON có cấu trúc rồi backend ghi đè lại giá, thời hạn, bảo hành và tình trạng từ dữ liệu gốc.
+
+Thiết kế tích hợp dùng mô hình hybrid:
 
 - Giá, tồn kho, thời hạn và bảo hành lấy trực tiếp từ dữ liệu có cấu trúc để luôn chính xác.
 - AI nhận diện ý định, hiểu câu hỏi tự nhiên hoặc sai chính tả, tổng hợp mô tả và hướng dẫn, đồng thời từ chối khi dữ liệu không đủ.
 
-Adapter nối web thật được giữ ở repository private của chủ dự án.
+Adapter nối web thật được giữ ở repository private của chủ dự án. Demo này không chứa API key, Core API, Telegram, tài khoản, thanh toán hoặc đơn hàng production.
