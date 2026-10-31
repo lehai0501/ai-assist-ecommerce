@@ -2,6 +2,16 @@
 
 Web demo độc lập cho đồ án AI, mô phỏng storefront LeHai Premium Store bằng dữ liệu giả đã chuẩn hóa. Project này không kết nối Core API, Telegram, thanh toán, đơn hàng, kho thật hoặc secret production.
 
+## Tài liệu làm việc nhóm
+
+- [Tổng quan hệ thống](docs/PROJECT_OVERVIEW.md)
+- [Phân công bốn thành viên](docs/TEAM_ASSIGNMENTS.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Kế hoạch bảy ngày](docs/WEEK_PLAN.md)
+- [Mẫu AI Usage Log](docs/AI_USAGE_LOG.md)
+
+Giai đoạn đầu, frontend được phép dùng mock JSON theo `docs/API_CONTRACT.md`. AI API chỉ được tích hợp ở backend sau khi dữ liệu, giao diện và contract đã ổn định.
+
 ## Phạm vi
 
 - Storefront responsive với header, danh mục, hero, promo, benefits và catalog 15 sản phẩm mẫu.
