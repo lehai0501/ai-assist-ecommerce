@@ -1,303 +1,465 @@
+
 const products = [
-  {
-    id: "chatgpt-plus-1m",
-    name: "ChatGPT Plus 1 tháng",
-    category: "AI & Productivity",
-    categoryKey: "ai",
-    badge: "Bán chạy",
-    price: 159000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 18,
-    accent: "blue",
-    icon: "GPT",
-    description: "Gói AI cá nhân cho học tập, viết nội dung và xử lý công việc hằng ngày.",
-    details: "Tài khoản dùng riêng, giao nhanh sau khi xác nhận thanh toán. Nội dung hướng dẫn được trình bày rõ theo từng bước để người mới có thể bắt đầu ngay.",
-    usage: ["Đăng nhập bằng thông tin được shop cung cấp.", "Kiểm tra gói dịch vụ trong phần cài đặt tài khoản.", "Đổi thông tin bảo mật sau khi đăng nhập thành công."],
-    policy: "Bảo hành 30 ngày cho lỗi đăng nhập hoặc lỗi dịch vụ thuộc phạm vi sản phẩm. Không áp dụng nếu người dùng tự thay đổi thông tin làm mất quyền truy cập.",
-    faq: [{q: "Gói có thời hạn bao lâu?", a: "Thời hạn sử dụng là 30 ngày."}, {q: "Có dùng trên điện thoại được không?", a: "Có, sản phẩm dùng được trên trình duyệt và ứng dụng chính thức."}]
-  },
-  {
-    id: "chatgpt-team-1m",
-    name: "ChatGPT Team Slot 1 tháng",
-    category: "AI & Productivity",
-    categoryKey: "ai",
-    badge: "Đề xuất",
-    price: 229000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 9,
-    accent: "indigo",
-    icon: "TEAM",
-    description: "Slot nhóm dành cho người cần không gian làm việc AI ổn định và tiết kiệm.",
-    details: "Kích hoạt theo email người dùng cung cấp. Phù hợp cho học tập, nghiên cứu và các tác vụ cộng tác nhẹ.",
-    usage: ["Gửi email cần nâng cấp sau khi thanh toán.", "Chờ shop xác nhận kích hoạt.", "Không tự ý thêm thành viên ngoài hướng dẫn."],
-    policy: "Bảo hành 30 ngày trong điều kiện sử dụng đúng hướng dẫn. Thời gian xử lý kích hoạt tối đa 8 giờ trong giờ làm việc.",
-    faq: [{q: "Có gia hạn được không?", a: "Có thể gia hạn khi gói hiện tại gần hết hạn."}, {q: "Bao lâu nhận được?", a: "Thông thường trong vài phút, tối đa 8 giờ."}]
-  },
-  {
-    id: "codex-credit-100",
-    name: "Codex Credit 100 USD",
-    category: "AI & Productivity",
-    categoryKey: "ai",
-    badge: "Mới",
-    price: 99000,
-    duration: "Theo hạn mức",
-    warranty: "Không bảo hành",
-    availability: "Còn hàng",
-    stock: 22,
-    accent: "violet",
-    icon: "$100",
-    description: "Gói credit demo cho các tác vụ lập trình và thử nghiệm công cụ AI.",
-    details: "Mã redeem được gửi sau khi đơn hoàn tất. Người dùng tự kích hoạt trên nền tảng theo hướng dẫn.",
-    usage: ["Đăng nhập nền tảng bằng tài khoản của bạn.", "Mở trang redeem và nhập mã được gửi.", "Kiểm tra số dư sau khi kích hoạt."],
-    policy: "Không hoàn tiền sau khi mã đã được redeem thành công. Hỗ trợ kiểm tra mã trong vòng 24 giờ sau khi nhận.",
-    faq: [{q: "Mã có dùng lại được không?", a: "Mỗi mã chỉ sử dụng một lần."}, {q: "Có thời hạn gói cố định không?", a: "Gói phụ thuộc vào hạn mức và điều kiện của nền tảng."}]
-  },
-  {
-    id: "claude-api-100m",
-    name: "Claude API 100M Token",
-    category: "API & Developer",
-    categoryKey: "api",
-    badge: "Tiết kiệm",
-    price: 129000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 14,
-    accent: "orange",
-    icon: "API",
-    description: "Gói credit API cho thử nghiệm chatbot, tự động hóa và ứng dụng nội bộ.",
-    details: "Dành cho người đã có nền tảng kỹ thuật cơ bản. Hướng dẫn gồm cách redeem, kiểm tra số dư và theo dõi hạn mức.",
-    usage: ["Tạo hoặc đăng nhập tài khoản API.", "Redeem mã theo tài liệu hướng dẫn.", "Bảo quản key ở phía server, không đưa lên frontend."],
-    policy: "Bảo hành 30 ngày cho lỗi mã chưa kích hoạt. Không bảo hành phần code hoặc chi phí phát sinh do người dùng làm lộ API key.",
-    faq: [{q: "Có phù hợp để làm đồ án không?", a: "Có, phù hợp để thử nghiệm các luồng gọi API nhỏ."}, {q: "Có được chia sẻ key không?", a: "Không nên chia sẻ key vì lý do bảo mật."}]
-  },
-  {
-    id: "claude-api-200m",
-    name: "Claude API 200M Token",
-    category: "API & Developer",
-    categoryKey: "api",
-    badge: "",
-    price: 199000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Sắp hết",
-    stock: 4,
-    accent: "orange",
-    icon: "API",
-    description: "Hạn mức API lớn hơn cho ứng dụng cần xử lý nội dung thường xuyên.",
-    details: "Gói nâng cao dành cho nhóm phát triển cần nhiều lượt thử nghiệm và kiểm thử tải nhẹ.",
-    usage: ["Redeem mã trên tài khoản API của bạn.", "Kiểm tra hạn mức trước khi chạy batch.", "Theo dõi log và ngắt key khi phát hiện bất thường."],
-    policy: "Bảo hành 30 ngày cho lỗi mã chưa sử dụng. Hạn mức đã tiêu thụ không thể hoàn lại.",
-    faq: [{q: "Gói khác gì 100M?", a: "Gói này có hạn mức cao hơn, phù hợp với nhiều lượt gọi hơn."}]
-  },
-  {
-    id: "gemini-advanced-1y",
-    name: "Gemini Advanced 1 năm",
-    category: "AI & Productivity",
-    categoryKey: "ai",
-    badge: "Ưu đãi",
-    price: 499000,
-    duration: "12 tháng",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 11,
-    accent: "cyan",
-    icon: "G",
-    description: "Gói AI dài hạn cho người cần hỗ trợ viết, học tập và làm việc với tài liệu.",
-    details: "Kích hoạt theo hướng dẫn, phù hợp cho người dùng muốn sử dụng ổn định trong thời gian dài.",
-    usage: ["Chuẩn bị tài khoản theo điều kiện được nêu.", "Mở link kích hoạt sau khi nhận hàng.", "Kiểm tra trạng thái gói trong tài khoản."],
-    policy: "Bảo hành 30 ngày cho lỗi kích hoạt thuộc phạm vi sản phẩm. Điều kiện tài khoản không đáp ứng yêu cầu có thể cần xử lý riêng.",
-    faq: [{q: "Gói có dùng trên nhiều thiết bị không?", a: "Có thể sử dụng trên các thiết bị được nền tảng hỗ trợ."}]
-  },
-  {
-    id: "canva-pro-team-1y",
-    name: "Canva Pro Team 1 năm",
-    category: "Design & Work",
-    categoryKey: "design",
-    badge: "Bán chạy",
-    price: 799000,
-    duration: "12 tháng",
-    warranty: "12 tháng",
-    availability: "Còn hàng",
-    stock: 16,
-    accent: "pink",
-    icon: "CANVA",
-    description: "Không gian thiết kế Pro cho người làm nội dung, marketing và học tập.",
-    details: "Kích hoạt theo email Canva của khách. Có thể dùng các công cụ Pro trong thời hạn gói.",
-    usage: ["Gửi email Canva cần thêm vào team.", "Chấp nhận lời mời trong email.", "Chuyển sang không gian nhóm để dùng tính năng Pro."],
-    policy: "Bảo hành theo thời hạn gói nếu tài khoản vẫn tuân thủ hướng dẫn sử dụng của team.",
-    faq: [{q: "Có cần gửi mật khẩu không?", a: "Không. Chỉ cần cung cấp email Canva để nhận lời mời."}, {q: "Mất bao lâu để kích hoạt?", a: "Thường từ 1 đến 3 phút sau khi shop nhận email."}]
-  },
-  {
-    id: "capcut-pro-team-1m",
-    name: "CapCut Pro Team 1 tháng",
-    category: "Design & Work",
-    categoryKey: "design",
-    badge: "",
-    price: 69000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 27,
-    accent: "slate",
-    icon: "CAP",
-    description: "Gói chỉnh sửa video Pro cho creator và người làm nội dung ngắn.",
-    details: "Hỗ trợ thiết bị máy tính và điện thoại theo điều kiện của nền tảng.",
-    usage: ["Đăng nhập tài khoản cá nhân.", "Nhận lời mời hoặc mã kích hoạt.", "Giữ nguyên không gian nhóm trong thời hạn gói."],
-    policy: "Bảo hành 30 ngày cho lỗi kích hoạt. Không bảo hành nếu tự ý rời team hoặc thay đổi thông tin trái hướng dẫn.",
-    faq: [{q: "Dùng được trên điện thoại không?", a: "Có, dùng được trên ứng dụng CapCut được hỗ trợ."}]
-  },
-  {
-    id: "capcut-individual-1m",
-    name: "CapCut Pro Individual 1 tháng",
-    category: "Design & Work",
-    categoryKey: "design",
-    badge: "",
-    price: 99000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 12,
-    accent: "slate",
-    icon: "CAP",
-    description: "Gói cá nhân cho người cần công cụ dựng video Pro trong thời gian ngắn.",
-    details: "Kích hoạt theo tài khoản cá nhân, phù hợp để làm một dự án hoặc chiến dịch ngắn.",
-    usage: ["Cung cấp email tài khoản theo hướng dẫn.", "Xác nhận lời mời hoặc trạng thái nâng cấp.", "Kiểm tra công cụ Pro trước khi bắt đầu dự án."],
-    policy: "Bảo hành 30 ngày cho lỗi kích hoạt trong điều kiện tài khoản hợp lệ.",
-    faq: [{q: "Có thể dùng chung tài khoản không?", a: "Không nên chia sẻ tài khoản để tránh mất quyền truy cập."}]
-  },
-  {
-    id: "notion-business-3m",
-    name: "Notion Business 3 tháng",
-    category: "Design & Work",
-    categoryKey: "design",
-    badge: "",
-    price: 189000,
-    duration: "3 tháng",
-    warranty: "Không bảo hành",
-    availability: "Còn hàng",
-    stock: 7,
-    accent: "ink",
-    icon: "N",
-    description: "Không gian Notion Business cho nhóm nhỏ, quản lý tài liệu và công việc.",
-    details: "Kích hoạt từ link hoặc code theo điều kiện tài khoản. Hợp với nhóm cần workspace rõ ràng.",
-    usage: ["Đăng nhập tài khoản Notion trên trình duyệt.", "Mở link kích hoạt sau thanh toán.", "Xác nhận nâng cấp theo hướng dẫn trên màn hình."],
-    policy: "Sản phẩm không bảo hành. Vui lòng kiểm tra điều kiện tài khoản trước khi kích hoạt.",
-    faq: [{q: "Có thể hủy gia hạn không?", a: "Bạn nên kiểm tra phần thanh toán và gia hạn trong tài khoản sau khi kích hoạt."}]
-  },
-  {
-    id: "m365-premium-1y",
-    name: "Microsoft 365 Premium 1 năm",
-    category: "Design & Work",
-    categoryKey: "design",
-    badge: "Giá tốt",
-    price: 229000,
-    duration: "12 tháng",
-    warranty: "12 tháng",
-    availability: "Còn hàng",
-    stock: 8,
-    accent: "blue",
-    icon: "365",
-    description: "Gói công cụ văn phòng cho học tập, làm việc và lưu trữ tài liệu.",
-    details: "Hỗ trợ các ứng dụng văn phòng phổ biến trong thời hạn gói theo điều kiện tài khoản.",
-    usage: ["Đăng nhập tài khoản Microsoft.", "Redeem mã sản phẩm.", "Kiểm tra ngày hết hạn trong phần quản lý dịch vụ."],
-    policy: "Bảo hành theo thời hạn gói cho lỗi mã chưa kích hoạt.",
-    faq: [{q: "Có dùng được trên nhiều thiết bị không?", a: "Tùy điều kiện gói và chính sách tài khoản Microsoft."}]
-  },
-  {
-    id: "spotify-premium-3m",
-    name: "Spotify Premium 3 tháng",
-    category: "Entertainment",
-    categoryKey: "entertainment",
-    badge: "",
-    price: 109000,
-    duration: "3 tháng",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 19,
-    accent: "green",
-    icon: "SP",
-    description: "Gói nghe nhạc Premium cho trải nghiệm không quảng cáo và nghe offline.",
-    details: "Kích hoạt theo tài khoản khách cung cấp, không cần cài thêm ứng dụng ngoài.",
-    usage: ["Gửi email Spotify cần kích hoạt.", "Chờ shop xác nhận trạng thái Premium.", "Đăng xuất và đăng nhập lại nếu ứng dụng chưa cập nhật."],
-    policy: "Bảo hành 30 ngày cho lỗi kích hoạt thuộc phạm vi dịch vụ.",
-    faq: [{q: "Có nghe offline được không?", a: "Có, nếu tính năng được kích hoạt đúng trên tài khoản."}]
-  },
-  {
-    id: "youtube-premium-3m",
-    name: "YouTube Premium 3 tháng",
-    category: "Entertainment",
-    categoryKey: "entertainment",
-    badge: "Bán chạy",
-    price: 129000,
-    duration: "3 tháng",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 13,
-    accent: "red",
-    icon: "YT",
-    description: "Xem YouTube không quảng cáo và sử dụng YouTube Music trong 3 tháng.",
-    details: "Kích hoạt theo email Google của khách, phù hợp cho nhu cầu giải trí và học tập.",
-    usage: ["Gửi email Google cần nhận lời mời.", "Mở link và xác nhận tham gia.", "Kiểm tra trạng thái Premium trong ứng dụng."],
-    policy: "Bảo hành 30 ngày cho lỗi kích hoạt. Tài khoản cần đáp ứng điều kiện của nền tảng.",
-    faq: [{q: "Có dùng được trên điện thoại không?", a: "Có, gói hoạt động trên ứng dụng YouTube được hỗ trợ."}]
-  },
-  {
-    id: "netflix-premium-1m",
-    name: "Netflix Premium 1 tháng",
-    category: "Entertainment",
-    categoryKey: "entertainment",
-    badge: "",
-    price: 79000,
-    duration: "30 ngày",
-    warranty: "30 ngày",
-    availability: "Còn hàng",
-    stock: 21,
-    accent: "red",
-    icon: "N",
-    description: "Gói xem phim Premium cho nhu cầu giải trí gia đình trong 1 tháng.",
-    details: "Thông tin truy cập được giao sau khi đơn hoàn tất. Vui lòng sử dụng đúng hướng dẫn để giữ quyền truy cập.",
-    usage: ["Đăng nhập bằng thông tin được giao.", "Chọn hồ sơ phù hợp.", "Không thay đổi email hoặc mật khẩu khi chưa được hướng dẫn."],
-    policy: "Bảo hành 30 ngày cho lỗi truy cập thuộc phạm vi sản phẩm.",
-    faq: [{q: "Có xem trên TV được không?", a: "Có, nếu thiết bị hỗ trợ ứng dụng Netflix và tài khoản còn trạng thái Premium."}]
-  },
-  {
-    id: "grok-premium-1m",
-    name: "Grok Premium 1 tháng",
-    category: "AI & Productivity",
-    categoryKey: "ai",
-    badge: "",
-    price: 159000,
-    duration: "30 ngày",
-    warranty: "7 ngày",
-    availability: "Sắp hết",
-    stock: 3,
-    accent: "black",
-    icon: "X",
-    description: "Gói AI hội thoại cho người cần thử nghiệm các tính năng nâng cao.",
-    details: "Kích hoạt theo tài khoản khách cung cấp, có hướng dẫn rõ về cách kiểm tra trạng thái gói.",
-    usage: ["Gửi thông tin tài khoản theo kênh hỗ trợ.", "Chờ xác nhận nâng cấp.", "Kiểm tra trạng thái Premium trước khi sử dụng."],
-    policy: "Bảo hành 7 ngày cho lỗi kích hoạt. Không bảo hành nếu tự thay đổi thông tin làm mất quyền truy cập.",
-    faq: [{q: "Gói có thời hạn bao lâu?", a: "Thời hạn là 30 ngày kể từ khi kích hoạt."}]
-  }
+    {
+        id: "capcut-pro",
+        name: "CapCut Pro",
+        price: 100000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Dựng video",
+            "Edit video TikTok/Reels/Shorts",
+            "Tạo hiệu ứng video"
+        ],
+        audiences: [
+            "Creator",
+            "Tiktokers",
+            "Editor",
+            "Người dựng video ngắn"
+        ],
+        keywords: [
+            "capcut",
+            "dựng video",
+            "edit video",
+            "tiktok",
+            "reels",
+            "video",
+            "capcut pro"
+        ],
+        features: [
+            "Xóa nền video tự động",
+            "Mẫu hiệu ứng Pro",
+            "Xuất video 4K"
+        ]
+    },
+    {
+        id: "canva-pro",
+        name: "Canva Pro",
+        price: 150000,
+        inStock: true,
+        duration: "1 năm",
+        useCases: [
+            "Thiết kế đồ họa",
+            "Tạo poster/banner",
+            "Làm slide thuyết trình"
+        ],
+        audiences: [
+            "Designer không chuyên",
+            "Marketer",
+            "Học sinh sinh viên"
+        ],
+        keywords: [
+            "canva",
+            "thiết kế",
+            "design",
+            "poster",
+            "banner",
+            "slide",
+            "đồ họa",
+            "canva pro"
+        ],
+        features: [
+            "Kho ảnh/template bản quyền",
+            "Xóa phông ảnh 1 click",
+            "Đổi kích thước thiết kế"
+        ]
+    },
+    {
+        id: "chatgpt-plus",
+        name: "ChatGPT Plus",
+        price: 490000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Viết content",
+            "Học tập & Tra cứu",
+            "Tóm tắt văn bản",
+            "Phân tích dữ liệu"
+        ],
+        audiences: [
+            "Content writer",
+            "Học sinh sinh viên",
+            "Nhân viên văn phòng",
+            "Nghiên cứu sinh"
+        ],
+        keywords: [
+            "chatgpt",
+            "gpt-4",
+            "viết content",
+            "học tập",
+            "sáng tạo nội dung",
+            "dịch thuật",
+            "gpt"
+        ],
+        features: [
+            "Truy cập GPT-4o",
+            "Tạo ảnh DALL-E 3",
+            "Phân tích file & dữ liệu"
+        ]
+    },
+    {
+        id: "gemini-advanced",
+        name: "Gemini Advanced",
+        price: 450000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Viết content",
+            "Học tập",
+            "Tích hợp Google Workspace"
+        ],
+        audiences: [
+            "Học sinh sinh viên",
+            "Người dùng hệ sinh thái Google",
+            "Marketer"
+        ],
+        keywords: [
+            "gemini",
+            "google ai",
+            "viết content",
+            "học tập",
+            "tra cứu",
+            "gemini advanced"
+        ],
+        features: [
+            "Mô hình Gemini 1.5 Pro",
+            "Đọc file dung lượng lớn",
+            "Bộ nhớ Google One 2TB"
+        ]
+    },
+    {
+        id: "github-copilot",
+        name: "GitHub Copilot / Codex",
+        price: 250000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Lập trình",
+            "Gợi ý code tự động",
+            "Sửa lỗi code (Debug)"
+        ],
+        audiences: [
+            "Lập trình viên",
+            "Developer",
+            "Sinh viên IT"
+        ],
+        keywords: [
+            "lập trình",
+            "code",
+            "codex",
+            "copilot",
+            "developer",
+            "it",
+            "sửa lỗi code",
+            "github copilot"
+        ],
+        features: [
+            "Tự động điền đoạn code",
+            "Giải thích code",
+            "Hỗ trợ đa ngôn ngữ lập trình"
+        ]
+    },
+    {
+        id: "claude-api",
+        name: "Claude API Key",
+        price: 500000,
+        inStock: true,
+        duration: "Theo dung lượng dùng",
+        useCases: [
+            "Xây chatbot",
+            "Tích hợp API vào Website/App",
+            "Xử lý văn bản dài"
+        ],
+        audiences: [
+            "Lập trình viên AI",
+            "Doanh nghiệp tech",
+            "Backend Developer"
+        ],
+        keywords: [
+            "claude",
+            "api",
+            "xây chatbot",
+            "tích hợp api",
+            "claude 3.5 sonnet",
+            "llm",
+            "claude api"
+        ],
+        features: [
+            "Context window 200k tokens",
+            "Khả năng viết code siêu giỏi",
+            "Độ chính xác cao"
+        ]
+    },
+    {
+        id: "notion-plus",
+        name: "Notion Plus",
+        price: 200000,
+        inStock: true,
+        duration: "1 năm",
+        useCases: [
+            "Quản lý công việc",
+            "Ghi chú tài liệu",
+            "Quản lý dự án nhóm"
+        ],
+        audiences: [
+            "Project Manager",
+            "Quản lý nhóm",
+            "Freelancer",
+            "Sinh viên"
+        ],
+        keywords: [
+            "notion",
+            "quản lý công việc",
+            "ghi chú",
+            "quản lý dự án",
+            "todo list",
+            "notion plus"
+        ],
+        features: [
+            "Không giới hạn block",
+            "Tải file dung lượng lớn",
+            "Mời 100 khách tham gia"
+        ]
+    },
+    {
+        id: "microsoft-365",
+        name: "Microsoft 365 Personal",
+        price: 120000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Soạn thảo văn phòng",
+            "Làm báo cáo Excel",
+            "Lưu trữ đám mây"
+        ],
+        audiences: [
+            "Nhân viên văn phòng",
+            "Kế toán",
+            "Học sinh sinh viên"
+        ],
+        keywords: [
+            "văn phòng",
+            "word",
+            "excel",
+            "powerpoint",
+            "microsoft 365",
+            "office",
+            "word excel"
+        ],
+        features: [
+            "Trọn bộ ứng dụng Office bản quyền",
+            "1TB lưu trữ OneDrive",
+            "Bảo mật dữ liệu"
+        ]
+    },
+    {
+        id: "netflix-premium",
+        name: "Netflix Premium 4K",
+        price: 90000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Xem phim giải trí",
+            "Xem phim chiếu rạp/phim bộ"
+        ],
+        audiences: [
+            "Mọi người dùng",
+            "Gia đình",
+            "Người thích xem phim"
+        ],
+        keywords: [
+            "netflix",
+            "xem phim",
+            "phim",
+            "giải trí",
+            "xem phim 4k",
+            "netflix premium"
+        ],
+        features: [
+            "Chất lượng 4K Ultra HD",
+            "Xem trên 4 thiết bị cùng lúc",
+            "Không quảng cáo"
+        ]
+    },
+    {
+        id: "spotify-premium",
+        name: "Spotify Premium",
+        price: 59000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Nghe nhạc không quảng cáo",
+            "Tải nhạc nghe offline"
+        ],
+        audiences: [
+            "Người yêu âm nhạc",
+            "Học sinh sinh viên",
+            "Người tập thể thao"
+        ],
+        keywords: [
+            "spotify",
+            "nghe nhạc",
+            "âm nhạc",
+            "music",
+            "podcast",
+            "spotify premium"
+        ],
+        features: [
+            "Nghe nhạc chất lượng cao",
+            "Chuyển bài không giới hạn",
+            "Tải nhạc offline"
+        ]
+    },
+    {
+        id: "midjourney-basic",
+        name: "Midjourney Basic",
+        price: 300000,
+        inStock: false,
+        duration: "1 tháng",
+        useCases: [
+            "Vẽ ảnh AI",
+            "Tạo concept nghệ thuật",
+            "Thiết kế nhân vật"
+        ],
+        audiences: [
+            "Artist",
+            "Designer",
+            "Concept Artist"
+        ],
+        keywords: [
+            "midjourney",
+            "vẽ ảnh ai",
+            "tạo ảnh",
+            "art"
+        ],
+        features: [
+            "GPU nhanh",
+            "Quyền thương mại ảnh"
+        ]
+    },
+    {
+        id: "grammarly-premium",
+        name: "Grammarly Premium",
+        price: 250000,
+        inStock: true,
+        duration: "1 năm",
+        useCases: [
+            "Kiểm tra ngữ pháp Tiếng Anh",
+            "Chỉnh sửa văn phong",
+            "Check đạo văn"
+        ],
+        audiences: [
+            "Người viết tiếng Anh",
+            "Du học sinh",
+            "Content Writer tiếng Anh"
+        ],
+        keywords: [
+            "grammarly",
+            "tiếng anh",
+            "ngữ pháp",
+            "check đạo văn",
+            "viết tiếng anh"
+        ],
+        features: [
+            "Gợi ý lại câu văn",
+            "Phát hiện giọng văn",
+            "Kiểm tra trùng lặp nội dung"
+        ]
+    },
+    {
+        id: "zoom-pro",
+        name: "Zoom Pro",
+        price: 350000,
+        inStock: true,
+        duration: "1 tháng",
+        useCases: [
+            "Họp trực tuyến",
+            "Dạy học online",
+            "Tổ chức Workshop"
+        ],
+        audiences: [
+            "Giáo viên",
+            "Chủ doanh nghiệp",
+            "Trainer"
+        ],
+        keywords: [
+            "zoom",
+            "họp trực tuyến",
+            "dạy học online",
+            "meeting"
+        ],
+        features: [
+            "Họp không giới hạn 30 phút",
+            "Lưu trữ cuộc họp Cloud 5GB"
+        ]
+    },
+    {
+        id: "coursera-plus",
+        name: "Coursera Plus",
+        price: 800000,
+        inStock: true,
+        duration: "1 năm",
+        useCases: [
+            "Học khóa học quốc tế",
+            "Lấy chứng chỉ IT/Business"
+        ],
+        audiences: [
+            "Sinh viên",
+            "Người đi làm nâng cao kỹ năng"
+        ],
+        keywords: [
+            "coursera",
+            "học online",
+            "chứng chỉ",
+            "khóa học"
+        ],
+        features: [
+            "Truy cập 7000+ khóa học",
+            "Nhận chứng chỉ không giới hạn"
+        ]
+    },
+    {
+        id: "duolingo-super",
+        name: "Duolingo Super",
+        price: 80000,
+        inStock: true,
+        duration: "1 năm",
+        useCases: [
+            "Học ngoại ngữ",
+            "Luyện từ vựng giao tiếp"
+        ],
+        audiences: [
+            "Người mới học ngoại ngữ",
+            "Học sinh"
+        ],
+        keywords: [
+            "duolingo",
+            "học tiếng anh",
+            "học ngoại ngữ",
+            "tiếng trung",
+            "tiếng nhật"
+        ],
+        features: [
+            "Trái tim không giới hạn",
+            "Không quảng cáo",
+            "Luyện tập cá nhân hóa"
+        ]
+    }
 ];
 
 const categories = [
-  {key: "all", label: "Tất cả sản phẩm", icon: "✦"},
-  {key: "ai", label: "AI & Productivity", icon: "✧"},
-  {key: "api", label: "API & Developer", icon: "⌘"},
-  {key: "design", label: "Design & Work", icon: "◈"},
-  {key: "entertainment", label: "Entertainment", icon: "♫"}
+    { id: "all", name: "Tất cả" },
+    { id: "ai", name: "Công cụ AI & Lập trình" },
+    { id: "work", name: "Công việc & Văn phòng" },
+    { id: "media", name: "Giải trí & Thiết kế" }
 ];
 
-const banners = [
-  {title: "Trợ lý AI cho từng sản phẩm", text: "Hỏi nhanh về giá, thời hạn, bảo hành và hướng dẫn sử dụng.", accent: "hero-blue"},
-  {title: "Nội dung rõ ràng hơn", text: "Mỗi sản phẩm có thông tin gọn, đồng nhất và dễ kiểm tra.", accent: "hero-violet"},
-  {title: "Demo dữ liệu an toàn", text: "Catalog mẫu để nhóm phát triển AI mà không chạm source production.", accent: "hero-ink"}
-];
+const banners = [];
 
-window.DEMO_DATA = {products, categories, banners};
+if (typeof window !== "undefined") {
+    window.DEMO_DATA = {
+        products,
+        categories,
+        banners
+    };
+}
