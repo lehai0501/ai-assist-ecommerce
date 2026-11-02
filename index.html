@@ -7,41 +7,287 @@
     <title>LeHai Premium Store - AI Demo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung</a>
-    <div class="utility-bar"><div class="shell utility-inner"><span><span class="status-dot"></span> Demo AI độc lập · Dữ liệu mẫu</span><nav><a href="admin.html">AI Content Studio</a><a href="#support">Hỗ trợ</a></nav></div></div>
+    <div class="utility-bar">
+      <div class="shell utility-inner">
+        <span
+          ><span class="status-dot"></span> Demo AI độc lập · Dữ liệu mẫu</span
+        >
+        <nav>
+          <a href="admin.html">AI Content Studio</a
+          ><a href="#support">Hỗ trợ</a>
+        </nav>
+      </div>
+    </div>
     <header class="site-header">
       <div class="shell header-primary">
-        <a class="brand" href="index.html" aria-label="LeHai Premium Store trang chủ"><span class="brand-mark"><b>LH</b></span><span><strong>LeHai Premium</strong><small>Storefront AI demo</small></span></a>
-        <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm sản phẩm</span><input id="searchInput" type="search" placeholder="Tìm ChatGPT, Canva, Spotify..." /></label>
-        <div class="header-actions"><select id="localeSelect" aria-label="Ngôn ngữ"><option>VI</option><option>EN</option></select><button class="header-action" type="button" data-open-chat><span>✦</span><b>Hỏi AI</b></button><button class="header-action cart-button" type="button" aria-label="Giỏ hàng demo">Giỏ hàng <b>0</b></button></div>
+        <a
+          class="brand"
+          href="index.html"
+          aria-label="LeHai Premium Store trang chủ"
+          ><span class="brand-mark"><b>LH</b></span
+          ><span
+            ><strong>LeHai Premium</strong
+            ><small>Storefront AI demo</small></span
+          ></a
+        >
+        <label class="search-field"
+          ><span aria-hidden="true">⌕</span
+          ><span class="sr-only">Tìm sản phẩm</span
+          ><input
+            id="searchInput"
+            type="search"
+            placeholder="Tìm ChatGPT, Canva, Spotify..."
+        /></label>
+        <div class="header-actions">
+          <select id="localeSelect" aria-label="Ngôn ngữ">
+            <option>VI</option>
+            <option>EN</option></select
+          ><button class="header-action" type="button" data-open-chat>
+            <span>✦</span><b>Hỏi AI</b></button
+          ><button
+            class="header-action cart-button"
+            type="button"
+            aria-label="Giỏ hàng demo"
+          >
+            Giỏ hàng <b>0</b>
+          </button>
+        </div>
       </div>
-      <div class="shell nav-row"><nav><a href="#featured">Sản phẩm nổi bật</a><a href="#catalog">Tất cả sản phẩm</a><a href="#benefits">Vì sao chọn shop</a></nav><a class="nav-support" href="#support">Hỗ trợ nhanh →</a></div>
+      <div class="shell nav-row">
+        <nav>
+          <a href="#featured">Sản phẩm nổi bật</a
+          ><a href="#catalog">Tất cả sản phẩm</a
+          ><a href="#benefits">Vì sao chọn shop</a>
+        </nav>
+        <a class="nav-support" href="#support">Hỗ trợ nhanh →</a>
+      </div>
     </header>
 
     <main id="main-content">
       <div class="shell">
         <section class="banner-showcase" aria-label="Giới thiệu demo AI">
-          <aside class="category-panel home-category-panel"><div class="category-panel-head"><span>✦</span><strong>Danh mục sản phẩm</strong></div><div class="category-panel-list" id="categoryList"></div><button class="category-all" type="button" data-category="all">Xem tất cả <span>→</span></button></aside>
+          <aside class="category-panel home-category-panel">
+            <div class="category-panel-head">
+              <span>✦</span><strong>Danh mục sản phẩm</strong>
+            </div>
+            <div class="category-panel-list" id="categoryList"></div>
+            <button class="category-all" type="button" data-category="all">
+              Xem tất cả <span>→</span>
+            </button>
+          </aside>
           <div class="hero-slider" id="heroSlider"></div>
-          <div class="promo-side"><button class="promo-tile promo-card promo-card-blue" type="button" data-open-chat><span class="promo-mark">AI</span><strong>Hỏi AI về sản phẩm</strong><small>Thông tin rõ ràng, trả lời có căn cứ</small></button><button class="promo-tile promo-card promo-card-orange" type="button" onclick="location.href='admin.html'"><span class="promo-mark">✎</span><strong>Chuẩn hóa nội dung</strong><small>Preview trước khi duyệt</small></button></div>
-          <div class="promo-grid"><div class="promo-note"><span>01</span><div><strong>Giá và bảo hành rõ</strong><small>Dữ liệu demo tách riêng khỏi hệ thống thật</small></div></div><div class="promo-note"><span>02</span><div><strong>Hướng dẫn dễ đọc</strong><small>Mỗi sản phẩm có một cấu trúc thống nhất</small></div></div><div class="promo-note"><span>03</span><div><strong>Không tự bịa</strong><small>AI chỉ trả lời theo thông tin có sẵn</small></div></div><div class="promo-note"><span>04</span><div><strong>Admin luôn duyệt</strong><small>Nội dung AI không tự đăng</small></div></div></div>
+          <div class="promo-side">
+            <button
+              class="promo-tile promo-card promo-card-blue"
+              type="button"
+              data-open-chat
+            >
+              <span class="promo-mark">AI</span
+              ><strong>Hỏi AI về sản phẩm</strong
+              ><small>Thông tin rõ ràng, trả lời có căn cứ</small></button
+            ><button
+              class="promo-tile promo-card promo-card-orange"
+              type="button"
+              onclick="location.href = 'admin.html'"
+            >
+              <span class="promo-mark">✎</span
+              ><strong>Chuẩn hóa nội dung</strong
+              ><small>Preview trước khi duyệt</small>
+            </button>
+          </div>
+          <div class="promo-grid">
+            <div class="promo-note">
+              <span>01</span>
+              <div>
+                <strong>Giá và bảo hành rõ</strong
+                ><small>Dữ liệu demo tách riêng khỏi hệ thống thật</small>
+              </div>
+            </div>
+            <div class="promo-note">
+              <span>02</span>
+              <div>
+                <strong>Hướng dẫn dễ đọc</strong
+                ><small>Mỗi sản phẩm có một cấu trúc thống nhất</small>
+              </div>
+            </div>
+            <div class="promo-note">
+              <span>03</span>
+              <div>
+                <strong>Không tự bịa</strong
+                ><small>AI chỉ trả lời theo thông tin có sẵn</small>
+              </div>
+            </div>
+            <div class="promo-note">
+              <span>04</span>
+              <div>
+                <strong>Admin luôn duyệt</strong
+                ><small>Nội dung AI không tự đăng</small>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section class="quick-benefits" id="benefits"><div class="benefit"><span class="benefit-icon">⚡</span><div><strong>Giao nhanh</strong><small>Thông tin rõ từng bước</small></div></div><div class="benefit"><span class="benefit-icon">◉</span><div><strong>Dữ liệu minh bạch</strong><small>Giá và chính sách hiển thị rõ</small></div></div><div class="benefit"><span class="benefit-icon">✓</span><div><strong>Bảo hành dễ hiểu</strong><small>Điều kiện được nói thẳng</small></div></div><div class="benefit"><span class="benefit-icon">✦</span><div><strong>Trợ lý AI</strong><small>Hỏi ngay trong trang sản phẩm</small></div></div></section>
+        <section class="quick-benefits" id="benefits">
+          <div class="benefit">
+            <span class="benefit-icon">⚡</span>
+            <div>
+              <strong>Giao nhanh</strong><small>Thông tin rõ từng bước</small>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit-icon">◉</span>
+            <div>
+              <strong>Dữ liệu minh bạch</strong
+              ><small>Giá và chính sách hiển thị rõ</small>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit-icon">✓</span>
+            <div>
+              <strong>Bảo hành dễ hiểu</strong
+              ><small>Điều kiện được nói thẳng</small>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit-icon">✦</span>
+            <div>
+              <strong>Trợ lý AI</strong
+              ><small>Hỏi ngay trong trang sản phẩm</small>
+            </div>
+          </div>
+        </section>
 
-        <section class="store-section" id="featured"><div class="section-heading"><div><span class="section-icon">↗</span><span><h2>Sản phẩm nổi bật</h2><p>Những lựa chọn được quan tâm trong catalog demo</p></span></div><button class="section-action" type="button" data-category="all">Xem tất cả <span>→</span></button></div><div class="product-grid" id="featuredGrid"></div></section>
+        <section class="store-section" id="featured">
+          <div class="section-heading">
+            <div>
+              <span class="section-icon">↗</span
+              ><span
+                ><h2>Sản phẩm nổi bật</h2>
+                <p>Những lựa chọn được quan tâm trong catalog demo</p></span
+              >
+            </div>
+            <button class="section-action" type="button" data-category="all">
+              Xem tất cả <span>→</span>
+            </button>
+          </div>
+          <div class="product-grid" id="featuredGrid"></div>
+        </section>
 
-        <section class="store-section" id="catalog"><div class="section-heading catalog-heading"><div><span class="section-icon">⌘</span><span><h2>Tất cả sản phẩm</h2><p id="catalogHint">15 sản phẩm mẫu đã được chuẩn hóa nội dung</p></span></div><div class="catalog-controls"><select id="categorySelect" aria-label="Lọc theo danh mục"></select><button class="filter-button active" type="button" data-stock="all">Tất cả</button><button class="filter-button" type="button" data-stock="available">Còn hàng</button></div></div><div class="product-grid" id="catalogGrid"></div><div class="empty-state" id="emptyState" hidden><strong>Chưa tìm thấy sản phẩm phù hợp</strong><span>Thử đổi từ khóa hoặc chọn lại danh mục.</span><button type="button" data-clear-search>Xóa bộ lọc</button></div></section>
+        <section class="store-section" id="catalog">
+          <div class="section-heading catalog-heading">
+            <div>
+              <span class="section-icon">⌘</span
+              ><span
+                ><h2>Tất cả sản phẩm</h2>
+                <p id="catalogHint">
+                  15 sản phẩm mẫu đã được chuẩn hóa nội dung
+                </p></span
+              >
+            </div>
+            <div class="catalog-controls">
+              <select
+                id="categorySelect"
+                aria-label="Lọc theo danh mục"
+              ></select
+              ><button
+                class="filter-button active"
+                type="button"
+                data-stock="all"
+              >
+                Tất cả</button
+              ><button
+                class="filter-button"
+                type="button"
+                data-stock="available"
+              >
+                Còn hàng
+              </button>
+            </div>
+          </div>
+          <div class="product-grid" id="catalogGrid"></div>
+          <div class="empty-state" id="emptyState" hidden>
+            <strong>Chưa tìm thấy sản phẩm phù hợp</strong
+            ><span>Thử đổi từ khóa hoặc chọn lại danh mục.</span
+            ><button type="button" data-clear-search>Xóa bộ lọc</button>
+          </div>
+        </section>
       </div>
     </main>
 
-    <footer id="support"><div class="shell footer-inner"><div><strong>LeHai Premium Store</strong><p>Demo giao diện độc lập cho đồ án AI. Không kết nối tài khoản, thanh toán hoặc dữ liệu production.</p></div><div class="footer-links"><a href="admin.html">AI Content Studio</a><a href="#main-content">Về đầu trang ↑</a></div></div></footer>
+    <footer id="support">
+      <div class="shell footer-inner">
+        <div>
+          <strong>LeHai Premium Store</strong>
+          <p>
+            Demo giao diện độc lập cho đồ án AI. Không kết nối tài khoản, thanh
+            toán hoặc dữ liệu production.
+          </p>
+        </div>
+        <div class="footer-links">
+          <a href="admin.html">AI Content Studio</a
+          ><a href="#main-content">Về đầu trang ↑</a>
+        </div>
+      </div>
+    </footer>
 
-    <div class="chat-dock" id="chatDock" aria-live="polite"><button class="chat-fab" type="button" data-open-chat><span>✦</span><b>Hỏi AI</b></button><section class="chat-window" id="chatWindow" aria-label="Trợ lý AI" hidden><div class="chat-head"><div><span class="mock-label">AI SERVICE</span><strong>Trợ lý sản phẩm</strong><small id="chatContext">RAG từ catalog demo</small></div><button type="button" class="icon-button" data-close-chat aria-label="Đóng chat">×</button></div><div class="chat-messages" id="chatMessages"><div class="chat-message assistant">Hãy hỏi bằng ngôn ngữ tự nhiên. Backend sẽ tìm dữ liệu sản phẩm liên quan rồi mới gửi context cho AI.</div></div><div class="chat-suggestions" id="chatSuggestions"><button type="button">Bảo hành bao lâu?</button><button type="button">Hướng dẫn sử dụng?</button></div><form class="chat-compose" id="chatForm"><label class="sr-only" for="chatInput">Câu hỏi</label><input id="chatInput" placeholder="Hỏi về sản phẩm..." autocomplete="off" /><button type="submit" aria-label="Gửi câu hỏi">↑</button></form></section></div>
-    <script src="data.js"></script><script type="module" src="app.js"></script>
+    <div class="chat-dock" id="chatDock" aria-live="polite">
+      <button class="chat-fab" type="button" data-open-chat>
+        <span>✦</span><b>Hỏi AI</b>
+      </button>
+      <section
+        class="chat-window"
+        id="chatWindow"
+        aria-label="Trợ lý AI"
+        hidden
+      >
+        <div class="chat-head">
+          <div>
+            <span class="mock-label">AI SERVICE</span
+            ><strong>Trợ lý sản phẩm</strong
+            ><small id="chatContext">RAG từ catalog demo</small>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            data-close-chat
+            aria-label="Đóng chat"
+          >
+            ×
+          </button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-message assistant">
+            Hãy hỏi bằng ngôn ngữ tự nhiên. Backend sẽ tìm dữ liệu sản phẩm liên
+            quan rồi mới gửi context cho AI.
+          </div>
+        </div>
+        <div class="chat-suggestions" id="chatSuggestions">
+          <button type="button">Bảo hành bao lâu?</button
+          ><button type="button">Hướng dẫn sử dụng?</button>
+          <button type="button">Tôi cần công cụ dựng video</button>
+          <button type="button">Tôi muốn viết content</button>
+          <button type="button">Có sản phẩm nào dưới 100.000đ?</button>
+          <button type="button">Tôi cần công cụ lập trình</button>
+        </div>
+        <form class="chat-compose" id="chatForm">
+          <label class="sr-only" for="chatInput">Câu hỏi</label
+          ><input
+            id="chatInput"
+            placeholder="Hỏi về sản phẩm..."
+            autocomplete="off"
+          /><button type="submit" aria-label="Gửi câu hỏi">↑</button>
+        </form>
+      </section>
+    </div>
+    <script src="data.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>
