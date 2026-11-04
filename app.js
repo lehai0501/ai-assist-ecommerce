@@ -9,33 +9,70 @@ const money = (value) =>
 let activeCategory = "all";
 let stockFilter = "all";
 
-// JSON giả lập 3 sản phẩm đề xuất
-const dummyProducts = [
+// Cơ sở dữ liệu giả lập chứa ID sản phẩm THẬT trong hệ thống
+const realProductsDb = [
   {
-    id: "sp1",
+    id: "canva-pro-team-1y",
     name: "Canva Pro",
     price: 50000,
-    duration: "1 Tháng",
+    duration: "1 Năm",
     warranty: "1 đổi 1",
-    reason: "Phù hợp để dựng video và thiết kế nhanh.",
+    reason: "Công cụ mạnh mẽ để thiết kế và dựng video.",
   },
   {
-    id: "sp2",
+    id: "chatgpt-plus-1m",
     name: "ChatGPT Plus",
     price: 99000,
     duration: "1 Tháng",
-    warranty: "Bảo hành full thời gian",
-    reason: "Công cụ đắc lực để viết content.",
+    warranty: "Bảo hành full",
+    reason: "Trợ lý đắc lực để viết content chuẩn SEO.",
   },
   {
-    id: "sp3",
+    id: "spotify-premium-3m",
     name: "Spotify Premium",
-    price: 35000,
-    duration: "1 Tháng",
-    warranty: "Bảo hành 30 ngày",
-    reason: "Sản phẩm giải trí dưới 100.000đ.",
+    price: 109000,
+    duration: "3 Tháng",
+    warranty: "30 ngày",
+    reason:
+      "Gói nghe nhạc Premium cho trải nghiệm không quảng cáo và nghe offline.",
   },
 ];
+
+// Hàm giả lập Backend API
+async function mockChatbotAPI(question) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      const q = question.toLowerCase();
+
+      // 1. Trường hợp giả lập Backend lỗi (nhập chữ "lỗi" để test)
+      if (q.includes("lỗi") || q.includes("error")) {
+        return reject(
+          new Error("500 Internal Server Error: Backend không phản hồi"),
+        );
+      }
+
+      // 2. Logic AI phân loại câu hỏi để trả về sản phẩm khác nhau
+      let matchedProducts = [];
+      if (q.includes("video")) matchedProducts = [realProductsDb[0]];
+      else if (q.includes("content")) matchedProducts = [realProductsDb[1]];
+      else if (q.includes("100.000") || q.includes("100k"))
+        matchedProducts = [realProductsDb[2]];
+      else if (q.includes("lập trình")) matchedProducts = [realProductsDb[3]];
+      else matchedProducts = realProductsDb.slice(0, 2); // Mặc định trả về 2 SP đầu
+
+      // 3. Trả về cấu trúc API chuẩn (giống định dạng REST API thực tế)
+      resolve({
+        status: "success",
+        statusCode: 200,
+        data: {
+          replyMessage:
+            "Dựa trên yêu cầu của bạn, tôi đề xuất các sản phẩm sau:",
+          products: matchedProducts,
+        },
+      });
+    }, 1500);
+  });
+}
 
 // Hàm tạo HTML cho các thẻ sản phẩm trong chat
 function renderChatProducts(products) {
@@ -211,17 +248,18 @@ $("#categorySelect").addEventListener("change", (event) => {
   renderCategories();
   renderCatalog();
 });
+
 $("#chatForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = $("#chatInput");
   const question = input.value.trim();
   if (!question) return;
 
-  // 1. Hiển thị câu hỏi của khách
+  // Hiển thị tin khách hàng
   addMessage(question, "user");
   input.value = "";
 
-  // 2. Tạo và hiển thị trạng thái "Đang xử lý..."
+  // Hiển thị trạng thái Loading
   const loadingId = "loading-" + Date.now();
   const loadingNode = document.createElement("div");
   loadingNode.className = "chat-message assistant loading-msg";
@@ -231,19 +269,24 @@ $("#chatForm").addEventListener("submit", async (event) => {
   $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight;
 
   try {
-    // 3. Giả lập delay 1.5 giây của Backend
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    // Xóa trạng thái loading
+    // Gọi hàm Mock API
+    const response = await mockChatbotAPI(question);
+
+    // Xóa loading
     const loadingElement = document.getElementById(loadingId);
     if (loadingElement) loadingElement.remove();
 
-    // 4. Trả về kết quả kèm danh sách sản phẩm
-    const responseHtml = `Dựa trên yêu cầu của bạn, đây là các sản phẩm phù hợp:<br>${renderChatProducts(dummyProducts)}`;
-    addMessage(responseHtml, "assistant");
+    // Render kết quả từ cấu trúc response.data
+    const message = response.data.replyMessage;
+    const productsHtml = renderChatProducts(response.data.products);
+
+    const finalHtml = `${message}<br>${productsHtml}`;
+    addMessage(finalHtml, "assistant");
   } catch (error) {
-    // 5. Báo lỗi nếu backend chết (có thể test bằng cách throw new Error() ở trên)
+    // Xử lý báo lỗi nếu Promise bị reject
     const loadingElement = document.getElementById(loadingId);
     if (loadingElement) loadingElement.remove();
+
     addMessage(
       `Lỗi hệ thống: Backend chưa sẵn sàng hoặc không phản hồi.`,
       "assistant error",
