@@ -16,32 +16,32 @@ Giai đoạn đầu, frontend được phép dùng mock JSON theo `docs/API_CONT
 
 - Storefront responsive với header, danh mục, hero, promo, benefits và catalog 15 sản phẩm mẫu.
 - Trang chi tiết sản phẩm riêng tại `product.html?id=...`, giống luồng production nhưng không có tài khoản, checkout hoặc thanh toán.
-- Chat RAG gọi backend server-side; backend truy hồi dữ liệu catalog trước khi gửi context cho model.
-- AI Content Studio tại `admin.html` gọi backend để chuẩn hóa nội dung, giữ nguyên các dữ kiện khóa và chờ admin duyệt.
+- Chatbot gọi mock API server-side; backend lọc catalog theo nhu cầu, ngân sách, thời hạn và tồn kho.
+- AI Content Studio tại `admin.html` gọi mock API để tạo nội dung theo từ khóa, giọng văn, kênh và độ dài, giữ nguyên các dữ kiện khóa và chờ admin duyệt.
 
 ## Chạy local
 
 Từ thư mục này, chạy server demo:
 
 ```powershell
-$env:LEHAI_AI_API_KEY="sk-..."
-node server.mjs
+npm start
 ```
 
 Mở `http://127.0.0.1:4173/` và `http://127.0.0.1:4173/admin.html`.
 
-Không mở bằng `file://` nếu muốn dùng API. Nếu chưa cấu hình `LEHAI_AI_API_KEY`, giao diện sẽ báo rõ `AI service chưa sẵn sàng` thay vì tự trả lời giả. Có thể đổi model bằng `$env:LEHAI_AI_MODEL`.
+Không mở bằng `file://` nếu muốn dùng API. Bản demo hiện chạy hoàn toàn bằng dữ liệu cục bộ, không cần API key hoặc kết nối dịch vụ AI bên ngoài.
 
 ## Tích hợp sau này
 
 Backend hiện có hai route:
 
-- `POST /api/chat`: truy hồi 4 sản phẩm liên quan từ catalog, sau đó gọi model với context và quy tắc không bịa.
-- `POST /api/normalize-content`: lấy mô tả thô, gọi model trả JSON có cấu trúc rồi backend ghi đè lại giá, thời hạn, bảo hành và tình trạng từ dữ liệu gốc.
+- `POST /api/chat`: phân tích câu hỏi, lọc sản phẩm theo catalog và trả tối đa ba recommendation dùng ID thật.
+- `POST /api/generate-content`: tạo bản nháp có cấu trúc theo lựa chọn của Content Studio.
+- `POST /api/normalize-content`: alias tương thích cho giao diện cũ.
 
 Thiết kế tích hợp dùng mô hình hybrid:
 
 - Giá, tồn kho, thời hạn và bảo hành lấy trực tiếp từ dữ liệu có cấu trúc để luôn chính xác.
-- AI nhận diện ý định, hiểu câu hỏi tự nhiên hoặc sai chính tả, tổng hợp mô tả và hướng dẫn, đồng thời từ chối khi dữ liệu không đủ.
+- Logic recommendation nhận diện ý định cơ bản, tổng hợp mô tả và yêu cầu làm rõ khi dữ liệu không đủ.
 
 Adapter nối web thật được giữ ở repository private của chủ dự án. Demo này không chứa API key, Core API, Telegram, tài khoản, thanh toán hoặc đơn hàng production.

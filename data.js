@@ -286,6 +286,116 @@ const products = [
   }
 ];
 
+const productMetadata = {
+  "chatgpt-plus-1m": {
+    useCases: ["viết content", "học tập", "dịch thuật", "tóm tắt", "phân tích dữ liệu"],
+    audiences: ["sinh viên", "content writer", "marketer", "nhân viên văn phòng"],
+    keywords: ["chatgpt", "gpt", "viết bài", "sáng tạo nội dung", "tra cứu"],
+    features: ["hội thoại AI", "xử lý tài liệu", "tạo nội dung", "phân tích file"],
+    limitations: ["Không thay thế tư vấn chuyên môn", "Cần kiểm tra lại thông tin quan trọng"]
+  },
+  "chatgpt-team-1m": {
+    useCases: ["làm việc nhóm", "nghiên cứu", "viết content", "quản lý workspace AI"],
+    audiences: ["nhóm sinh viên", "nhóm nội dung", "doanh nghiệp nhỏ"],
+    keywords: ["chatgpt team", "team slot", "cộng tác", "workspace"],
+    features: ["không gian làm việc nhóm", "cộng tác", "quản lý thành viên"],
+    limitations: ["Phải tuân thủ quy định của workspace", "Không tự ý thêm thành viên"]
+  },
+  "codex-credit-100": {
+    useCases: ["lập trình", "viết code", "sửa lỗi", "tạo ứng dụng", "học lập trình"],
+    audiences: ["lập trình viên", "sinh viên công nghệ", "nhóm phát triển"],
+    keywords: ["codex", "code", "coding", "debug", "developer", "lập trình"],
+    features: ["hỗ trợ viết code", "giải thích code", "gợi ý sửa lỗi"],
+    limitations: ["Dùng theo hạn mức credit", "Cần kiểm tra code trước khi triển khai"]
+  },
+  "claude-api-100m": {
+    useCases: ["xây chatbot", "tích hợp API", "tự động hóa", "xử lý nội dung"],
+    audiences: ["lập trình viên", "nhóm làm đồ án", "doanh nghiệp nhỏ"],
+    keywords: ["claude", "api", "chatbot", "backend", "automation", "token"],
+    features: ["API cho chatbot", "xử lý văn bản", "tích hợp backend"],
+    limitations: ["Cần kiến thức lập trình", "API key chỉ được lưu ở backend"]
+  },
+  "claude-api-200m": {
+    useCases: ["xây chatbot", "tích hợp API", "tự động hóa", "xử lý nội dung số lượng lớn"],
+    audiences: ["nhóm phát triển", "startup", "doanh nghiệp"],
+    keywords: ["claude", "api", "chatbot", "backend", "automation", "token lớn"],
+    features: ["hạn mức cao", "API cho chatbot", "xử lý batch"],
+    limitations: ["Cần kiến thức lập trình", "Hạn mức đã dùng không thể hoàn lại"]
+  },
+  "gemini-advanced-1y": {
+    useCases: ["viết content", "học tập", "nghiên cứu", "làm việc với tài liệu"],
+    audiences: ["sinh viên", "giáo viên", "người dùng Google Workspace", "marketer"],
+    keywords: ["gemini", "google ai", "học tập", "viết bài", "tài liệu"],
+    features: ["AI đa phương thức", "hỗ trợ tài liệu", "tích hợp hệ sinh thái Google"],
+    limitations: ["Tài khoản phải đủ điều kiện kích hoạt"]
+  },
+  "canva-pro-team-1y": {
+    useCases: ["thiết kế", "làm poster", "bài đăng mạng xã hội", "marketing", "thuyết trình"],
+    audiences: ["sinh viên", "designer", "marketer", "creator"],
+    keywords: ["canva", "thiết kế", "poster", "banner", "social media", "slide"],
+    features: ["template Pro", "xóa nền", "thiết kế online", "workspace nhóm"],
+    limitations: ["Không tự ý rời team trong thời hạn sử dụng"]
+  },
+  "capcut-pro-team-1m": {
+    useCases: ["dựng video", "video TikTok", "video ngắn", "chỉnh sửa video"],
+    audiences: ["creator", "sinh viên", "marketer", "TikToker"],
+    keywords: ["capcut", "video", "edit", "TikTok", "Reels", "Shorts"],
+    features: ["chỉnh sửa video", "template Pro", "hiệu ứng", "xuất video"],
+    limitations: ["Phải giữ nguyên workspace team"]
+  },
+  "capcut-individual-1m": {
+    useCases: ["dựng video", "video TikTok", "video ngắn", "chỉnh sửa video cá nhân"],
+    audiences: ["creator", "editor", "freelancer", "sinh viên"],
+    keywords: ["capcut", "video", "edit", "cá nhân", "TikTok"],
+    features: ["tài khoản cá nhân", "chỉnh sửa video", "hiệu ứng Pro"],
+    limitations: ["Không nên chia sẻ tài khoản"]
+  },
+  "notion-business-3m": {
+    useCases: ["quản lý công việc", "quản lý dự án", "ghi chú", "quản lý tài liệu"],
+    audiences: ["nhóm sinh viên", "nhóm dự án", "doanh nghiệp nhỏ"],
+    keywords: ["notion", "task", "project", "workspace", "ghi chú"],
+    features: ["workspace nhóm", "database", "quản lý tài liệu"],
+    limitations: ["Sản phẩm không bảo hành", "Cần kiểm tra điều kiện tài khoản"]
+  },
+  "m365-premium-1y": {
+    useCases: ["văn phòng", "soạn thảo", "làm bảng tính", "thuyết trình", "học tập"],
+    audiences: ["sinh viên", "nhân viên văn phòng", "giáo viên"],
+    keywords: ["microsoft 365", "office", "word", "excel", "powerpoint"],
+    features: ["bộ ứng dụng văn phòng", "lưu trữ tài liệu", "làm việc đa thiết bị"],
+    limitations: ["Phụ thuộc điều kiện tài khoản Microsoft"]
+  },
+  "spotify-premium-3m": {
+    useCases: ["nghe nhạc", "nghe podcast", "giải trí", "nghe offline"],
+    audiences: ["người nghe nhạc", "sinh viên", "người đi làm"],
+    keywords: ["spotify", "music", "âm nhạc", "podcast", "offline"],
+    features: ["không quảng cáo", "nghe offline", "chất lượng âm thanh cao"],
+    limitations: ["Tài khoản phải đáp ứng điều kiện kích hoạt"]
+  },
+  "youtube-premium-3m": {
+    useCases: ["xem video", "nghe nhạc", "học tập", "giải trí", "xem không quảng cáo"],
+    audiences: ["sinh viên", "người xem YouTube", "người nghe nhạc"],
+    keywords: ["youtube", "video", "youtube music", "không quảng cáo"],
+    features: ["không quảng cáo", "phát nền", "YouTube Music"],
+    limitations: ["Tài khoản Google phải đáp ứng điều kiện của nền tảng"]
+  },
+  "netflix-premium-1m": {
+    useCases: ["xem phim", "xem series", "giải trí gia đình"],
+    audiences: ["người xem phim", "gia đình", "sinh viên"],
+    keywords: ["netflix", "phim", "series", "movie", "giải trí"],
+    features: ["kho phim trực tuyến", "xem trên nhiều thiết bị", "chất lượng cao"],
+    limitations: ["Không thay đổi email hoặc mật khẩu khi chưa được hướng dẫn"]
+  },
+  "grok-premium-1m": {
+    useCases: ["hỏi đáp AI", "nghiên cứu", "tóm tắt", "thử nghiệm AI"],
+    audiences: ["người dùng AI", "sinh viên", "người nghiên cứu"],
+    keywords: ["grok", "x ai", "chatbot", "hỏi đáp"],
+    features: ["AI hội thoại", "tìm hiểu thông tin", "tạo nội dung"],
+    limitations: ["Số lượng còn ít", "Bảo hành 7 ngày"]
+  }
+};
+
+for (const product of products) Object.assign(product, productMetadata[product.id]);
+
 const categories = [
   {key: "all", label: "Tất cả sản phẩm", icon: "✦"},
   {key: "ai", label: "AI & Productivity", icon: "✧"},

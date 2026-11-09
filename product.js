@@ -1,3 +1,5 @@
+import {createChatController} from "./chat-ui.js";
+
 const {products} = window.DEMO_DATA;
 const $ = (selector) => document.querySelector(selector);
 const money = (value) => new Intl.NumberFormat("vi-VN", {style: "currency", currency: "VND", maximumFractionDigits: 0}).format(value);
@@ -16,25 +18,11 @@ function renderNotFound() {
 function renderProduct() {
   document.title = `${product.name} - LeHai Premium Store`;
   const related = products.filter((item) => item.id !== product.id && item.categoryKey === product.categoryKey).slice(0, 4);
-  root.innerHTML = `<div class="breadcrumbs"><a href="index.html">Trang chủ</a><span>/</span><a href="index.html#catalog">Tất cả sản phẩm</a><span>/</span><span>${product.name}</span></div><section class="detail-page"><div class="detail-visual">${productVisual(product, true)}</div><div class="detail-copy"><p class="route-kicker">${product.category}</p><h1>${product.name}</h1><p class="detail-lead">${product.description}</p><dl class="detail-summary"><div><dt>Tình trạng</dt><dd class="in-stock">${product.availability}</dd></div><div><dt>Thời hạn</dt><dd>${product.duration}</dd></div><div><dt>Bảo hành</dt><dd>${product.warranty}</dd></div><div><dt>Danh mục</dt><dd>${product.category}</dd></div></dl><div class="detail-price"><small>Giá demo</small><strong>${money(product.price)}</strong></div><div class="detail-actions"><button class="primary-button" type="button" data-open-product-chat>✦ Hỏi AI về sản phẩm</button><a class="secondary-button" href="index.html#catalog">← Quay lại catalog</a></div></div></section><section class="detail-content"><article class="detail-content-section"><h2>Chi tiết sản phẩm</h2><div class="detail-section-body"><p class="detail-rich-text">${product.details}</p></div></article><article class="detail-content-section"><h2>Hướng dẫn sử dụng</h2><div class="detail-section-body"><ol class="detail-list">${product.usage.map((item) => `<li>${item}</li>`).join("")}</ol></div></article><article class="detail-content-section"><h2>Chính sách bảo hành</h2><div class="detail-section-body"><p class="detail-rich-text">${product.policy}</p></div></article><article class="detail-content-section"><h2>Câu hỏi thường gặp</h2><div class="detail-section-body faq-list">${product.faq.map((item, index) => `<details class="faq-item"><summary>${index + 1}. ${item.q}</summary><p>${item.a}</p></details>`).join("")}</div></article></section>${related.length ? `<section class="store-section related-section"><div class="section-heading"><div><span class="section-icon">↗</span><span><h2>Sản phẩm liên quan</h2><p>Các lựa chọn cùng nhóm trong catalog demo</p></span></div></div><div class="product-grid">${related.map(productCard).join("")}</div></section>` : ""}`;
-  $("[data-open-product-chat]").addEventListener("click", () => openChat(product));
+  root.innerHTML = `<div class="breadcrumbs"><a href="index.html">Trang chủ</a><span>/</span><a href="index.html#catalog">Tất cả sản phẩm</a><span>/</span><span>${product.name}</span></div><section class="detail-page"><div class="detail-visual">${productVisual(product, true)}</div><div class="detail-copy"><p class="route-kicker">${product.category}</p><h1>${product.name}</h1><p class="detail-lead">${product.description}</p><dl class="detail-summary"><div><dt>Tình trạng</dt><dd class="in-stock">${product.availability}</dd></div><div><dt>Thời hạn</dt><dd>${product.duration}</dd></div><div><dt>Bảo hành</dt><dd>${product.warranty}</dd></div><div><dt>Danh mục</dt><dd>${product.category}</dd></div></dl><div class="detail-price"><small>Giá demo</small><strong>${money(product.price)}</strong></div><div class="detail-actions"><button class="primary-button" type="button" data-open-chat>✦ Hỏi AI về sản phẩm</button><a class="secondary-button" href="index.html#catalog">← Quay lại catalog</a></div></div></section><section class="detail-content"><article class="detail-content-section"><h2>Chi tiết sản phẩm</h2><div class="detail-section-body"><p class="detail-rich-text">${product.details}</p></div></article><article class="detail-content-section"><h2>Hướng dẫn sử dụng</h2><div class="detail-section-body"><ol class="detail-list">${product.usage.map((item) => `<li>${item}</li>`).join("")}</ol></div></article><article class="detail-content-section"><h2>Chính sách bảo hành</h2><div class="detail-section-body"><p class="detail-rich-text">${product.policy}</p></div></article><article class="detail-content-section"><h2>Câu hỏi thường gặp</h2><div class="detail-section-body faq-list">${product.faq.map((item, index) => `<details class="faq-item"><summary>${index + 1}. ${item.q}</summary><p>${item.a}</p></details>`).join("")}</div></article></section>${related.length ? `<section class="store-section related-section"><div class="section-heading"><div><span class="section-icon">↗</span><span><h2>Sản phẩm liên quan</h2><p>Các lựa chọn cùng nhóm trong catalog demo</p></span></div></div><div class="product-grid">${related.map(productCard).join("")}</div></section>` : ""}`;
 }
-
-function addMessage(text, role = "assistant") { const node = document.createElement("div"); node.className = `chat-message ${role}`; node.textContent = text; $("#chatMessages").appendChild(node); $("#chatMessages").scrollTop = $("#chatMessages").scrollHeight; }
-async function requestChat(question) {
-  const response = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, productId: product?.id})});
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || "AI service chưa sẵn sàng.");
-  return payload.answer;
-}
-function openChat(context = product) { $("#chatContext").textContent = context ? `RAG theo dữ liệu: ${context.name}` : "RAG từ catalog demo"; $("#chatWindow").hidden = false; $("#chatDock").classList.add("open"); $("#chatInput").focus(); }
-function closeChat() { $("#chatWindow").hidden = true; $("#chatDock").classList.remove("open"); }
 
 if (product) renderProduct(); else renderNotFound();
-document.addEventListener("click", (event) => {
-  if (event.target.closest("[data-open-chat]")) openChat();
-  if (event.target.closest("[data-close-chat]")) closeChat();
-  const suggestion = event.target.closest(".chat-suggestions button");
-  if (suggestion) { $("#chatInput").value = suggestion.textContent; $("#chatForm").requestSubmit(); }
+createChatController({
+  productId: product?.id || null,
+  contextText: product ? `RAG theo dữ liệu: ${product.name}` : "RAG từ catalog demo"
 });
-$("#chatForm").addEventListener("submit", async (event) => {event.preventDefault(); const input = $("#chatInput"); const question = input.value.trim(); if (!question) return; addMessage(question, "user"); input.value = ""; try { addMessage(await requestChat(question)); } catch (error) { addMessage(`Chưa thể gọi AI: ${error.message}`); }});

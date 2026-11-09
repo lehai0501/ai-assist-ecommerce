@@ -57,6 +57,28 @@ footer { padding: 28px 0 38px; border-top: 1px solid var(--line); background: va
 .route-empty p { color: var(--muted); }
 .route-empty .primary-button { margin-top: 8px; }
 
+/* Shared chatbot results and Content Studio controls. */
+.chat-message.chat-response { width: 100%; max-width: 100%; display: grid; gap: 10px; padding: 0; border: 0; background: transparent; }
+.chat-answer { margin: 0; border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; background: var(--surface); }
+.chat-product-card { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 11px; background: var(--surface); }
+.chat-product-heading { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.chat-product-heading strong { font-size: 13px; }
+.chat-product-heading span { flex: 0 0 auto; color: var(--success); font-size: 10px; font-weight: 800; }
+.chat-product-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+.chat-product-meta span { border-radius: 999px; padding: 3px 7px; color: var(--muted); background: var(--soft); font-size: 10px; font-weight: 700; }
+.chat-product-card p { margin: 0; color: var(--muted); font-size: 12px; }
+.chat-product-card a { color: var(--brand-strong); font-size: 12px; font-weight: 800; }
+.chat-message.loading { color: var(--muted); }
+.chat-message.error { color: var(--danger); background: oklch(96% .03 25); border-color: oklch(80% .08 25); }
+.chat-compose input:disabled, .chat-compose button:disabled, .primary-button:disabled { cursor: wait; opacity: .58; }
+.content-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+.locked-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.draft-settings { display: flex; flex-wrap: wrap; gap: 6px; }
+.draft-settings span { border-radius: 999px; padding: 4px 8px; color: var(--brand-strong); background: var(--brand-pale); font-size: 11px; font-weight: 750; }
+.marketing-block { border-radius: 12px; padding: 13px; border-bottom: 0; background: var(--brand-pale); }
+.marketing-block > span { color: var(--brand-strong); }
+.studio-panel input:focus-visible, .studio-panel select:focus-visible, .studio-panel textarea:focus-visible, .chat-compose input:focus-visible { outline: 3px solid oklch(72% .12 255 / .34); outline-offset: 1px; border-color: var(--brand); }
+
 @media (max-width: 1040px) {
   .detail-page { grid-template-columns: 1fr; gap: 24px; }
   .detail-visual .product-art.large { min-height: 300px; }
@@ -75,4 +97,6 @@ footer { padding: 28px 0 38px; border-top: 1px solid var(--line); background: va
   .detail-actions { flex-direction: column; }
   .detail-content-section { grid-template-columns: 1fr; gap: 12px; padding: 22px 0; }
   .detail-content-section h2 { font-size: 19px; }
+  .content-options, .locked-grid { grid-template-columns: 1fr 1fr; }
+  .draft-actions { flex-wrap: wrap; }
 }
