@@ -690,3 +690,17 @@ const products = [
     "features": ["Phim độc quyền Amazon", "Chất lượng 4K HDR", "Tải xuống xem offline (app)"]
   }
 ];
+const categories = [
+  {key: "all", label: "Tất cả sản phẩm", icon: "✦"},
+  {key: "ai", label: "AI & Productivity", icon: "✧"},
+  {key: "api", label: "API & Developer", icon: "⌘"},
+  {key: "design", label: "Design & Work", icon: "◈"},
+  {key: "entertainment", label: "Entertainment", icon: "♫"}
+];
+
+const banners = [
+  {title: "Trợ lý AI cho từng sản phẩm", text: "Hỏi nhanh về giá, thời hạn, bảo hành và hướng dẫn sử dụng.", accent: "hero-blue"},
+  {title: "Nội dung rõ ràng hơn", text: "Mỗi sản phẩm có thông tin gọn, đồng nhất và dễ kiểm tra.", accent: "hero-violet"},
+  {title: "Demo dữ liệu an toàn", text: "Catalog mẫu để nhóm phát triển AI mà không chạm source production.", accent: "hero-ink"}
+];
+module.exports = { products, categories, banners };

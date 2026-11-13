@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "test": "node test/recommendation.test.js",
     "check": "node --check app.js && node --check product.js && node --check admin.js && node --check server.mjs"
   }
 }
