@@ -26,6 +26,7 @@ POST /api/chat
 ```
 
 `productId` co the la `null` khi chat tu trang chu. Khi chat trong trang chi tiet san pham, frontend gui ID cua san pham hien tai.
+`question` toi da 300 ky tu. Backend dung cac luot `user` trong 8 tin gan nhat de giu nhu cau khi khach bo sung ngan sach hoac thoi han.
 
 ### Response thanh cong
 
@@ -35,7 +36,7 @@ POST /api/chat
   "intent": {
     "purpose": "dung video",
     "budgetMax": 100000,
-    "duration": "30 ngay"
+    "durationMonths": 1
   },
   "recommendations": [
     {
@@ -62,7 +63,7 @@ POST /api/chat
   "intent": {
     "purpose": "viet noi dung",
     "budgetMax": null,
-    "duration": null
+    "durationMonths": null
   },
   "recommendations": [],
   "needsClarification": true,
@@ -86,11 +87,13 @@ Trong luc chuyen doi, backend co the giu alias `/api/normalize-content` de giao 
 {
   "productId": "canva-pro-team-1y",
   "keywords": "thiet ke, marketing, sinh vien, kich hoat email",
-  "tone": "tre trung",
+  "tone": "tre-trung",
   "channel": "facebook",
   "length": "ngan"
 }
 ```
+
+`keywords` bat buoc. `tone`, `channel` va `length` nhan gia tri trong form. Gia tri sai tra ve `400`.
 
 ### Response thanh cong
 
@@ -126,7 +129,8 @@ Trong luc chuyen doi, backend co the giu alias `/api/normalize-content` de giao 
     "price": 799000,
     "duration": "12 thang",
     "warranty": "12 thang",
-    "availability": "Con hang"
+    "availability": "Con hang",
+    "stock": 16
   },
   "validation": {
     "passed": true,
@@ -135,6 +139,8 @@ Trong luc chuyen doi, backend co the giu alias `/api/normalize-content` de giao 
   }
 }
 ```
+
+Ban nhap co `validation.passed: false` hien canh bao va bi chan duyet. `changedKeys` dung ten truong nhu `price` va `stock`.
 
 ## 3. Response loi chung
 

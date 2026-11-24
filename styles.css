@@ -19,6 +19,11 @@ footer { padding: 28px 0 38px; border-top: 1px solid var(--line); background: va
 
 /* Standalone product route: keep the production-like detail layout without account or checkout flows. */
 .draft-actions[hidden] { display: none; }
+.fact-lock.failed { color: var(--danger); background: oklch(95% .04 25); }
+.marketing-block p { white-space: pre-line; margin-bottom: 8px; }
+.draft-actions button:disabled, .chat-dock button:disabled { cursor: not-allowed; opacity: .6; }
+.chat-clarification { display: block; margin-bottom: 5px; color: var(--brand-strong); }
+.chat-retry { display: flex; margin-top: 8px; color: var(--ink); }
 .product-route { min-height: 62vh; padding-block: 24px 72px; background: oklch(97.2% .006 255); }
 .breadcrumbs { min-height: 44px; display: flex; align-items: center; gap: 8px; overflow: hidden; color: var(--muted); font-size: 13px; }
 .breadcrumbs a { flex: 0 0 auto; color: var(--brand-strong); font-weight: 750; }

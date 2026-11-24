@@ -26,18 +26,18 @@
                 <label>Tình trạng<input id="studioAvailability" readonly /></label>
                 <label>Tồn kho<input id="studioStock" readonly /></label>
               </div>
-              <label>Từ khóa<textarea id="studioKeywords" rows="3" placeholder="Ví dụ: sinh viên, thiết kế, TikTok"></textarea></label>
+              <label>Từ khóa<textarea id="studioKeywords" required maxlength="500" rows="3" placeholder="Ví dụ: sinh viên, thiết kế, TikTok"></textarea></label>
               <div class="content-options">
                 <label>Giọng văn<select id="studioTone"><option value="than-thien">Thân thiện</option><option value="chuyen-nghiep">Chuyên nghiệp</option><option value="tre-trung">Trẻ trung</option></select></label>
                 <label>Kênh<select id="studioChannel"><option value="website">Website</option><option value="facebook">Facebook</option><option value="zalo">Zalo</option><option value="tiktok">TikTok</option></select></label>
                 <label>Độ dài<select id="studioLength"><option value="ngan">Ngắn</option><option value="trung-binh" selected>Trung bình</option><option value="dai">Dài</option></select></label>
               </div>
-              <label>Mô tả thô<textarea id="studioRaw" rows="6"></textarea></label>
+              <label>Mô tả thô<textarea id="studioRaw" maxlength="4000" rows="6"></textarea></label>
               <button class="primary-button wide-button" type="submit" id="generateDraft">✦ Tạo bản nháp</button>
             </form>
           </section>
           <section class="studio-panel preview-panel">
-            <div class="panel-heading"><div><span class="step-badge orange">2</span><div><h2>Bản nháp đề xuất</h2><p>Xem trước, tạo lại hoặc duyệt.</p></div></div><span class="draft-status" id="draftStatus">Chưa tạo</span></div>
+            <div class="panel-heading"><div><span class="step-badge orange">2</span><div><h2>Bản nháp đề xuất</h2><p>Xem trước, tạo lại hoặc duyệt.</p></div></div><span class="draft-status" id="draftStatus" role="status">Chưa tạo</span></div>
             <div class="draft-content" id="draftContent"><div class="draft-empty"><span>✎</span><strong>Bản nháp sẽ xuất hiện ở đây</strong><small>Chọn sản phẩm và bấm tạo bản nháp để bắt đầu.</small></div></div>
             <div class="draft-actions" id="draftActions" hidden><button class="secondary-button" type="button" id="rejectDraft">Từ chối</button><button class="secondary-button" type="button" id="regenerateDraft">↻ Tạo lại</button><button class="primary-button" type="button" id="approveDraft">Duyệt bản nháp</button></div>
           </section>

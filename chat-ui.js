@@ -20,7 +20,12 @@ export function createChatController({productId = null, contextText = "RAG từ 
   const input = document.querySelector("#chatInput");
   const submit = form?.querySelector("button[type='submit']");
   const context = document.querySelector("#chatContext");
+  const suggestions = document.querySelectorAll("#chatSuggestions button");
+  const products = window.DEMO_DATA.products;
   const history = [];
+  let sending = false;
+  let opener;
+  let retryButton;
 
   if (!windowElement || !dock || !messages || !form || !input || !submit) {
     return {open() {}, close() {}};
@@ -44,7 +49,8 @@ export function createChatController({productId = null, contextText = "RAG từ 
   function addAssistantResponse(payload) {
     const node = document.createElement("div");
     node.className = "chat-message assistant chat-response";
-    const cards = (payload.recommendations || []).map((item) => `
+    const recommendations = payload.needsClarification ? [] : (payload.recommendations || []);
+    const cards = recommendations.filter(({productId}) => products.some(({id}) => id === productId)).map((item) => `
       <article class="chat-product-card">
         <div class="chat-product-heading">
           <strong>${escapeHtml(item.name)}</strong>
@@ -60,7 +66,8 @@ export function createChatController({productId = null, contextText = "RAG từ 
       </article>
     `).join("");
 
-    node.innerHTML = `<p class="chat-answer">${escapeHtml(payload.answer)}</p>${cards}`;
+    const clarification = payload.needsClarification ? '<strong class="chat-clarification">Cần làm rõ nhu cầu</strong>' : "";
+    node.innerHTML = `${clarification}<p class="chat-answer">${escapeHtml(payload.clarifyingQuestion || payload.answer)}</p>${cards}`;
     messages.appendChild(node);
     scrollToLatest();
   }
@@ -69,43 +76,69 @@ export function createChatController({productId = null, contextText = "RAG từ 
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question, productId, history: history.slice(-8)})
+      body: JSON.stringify({question, productId, history})
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || "Backend chưa sẵn sàng.");
+    if (!response.ok || typeof payload.answer !== "string") throw new Error(payload.error || "Dịch vụ chat chưa sẵn sàng.");
     return payload;
   }
 
-  function open() {
+  function open(trigger) {
+    if (trigger) opener = trigger;
     windowElement.hidden = false;
     dock.classList.add("open");
-    input.focus();
+    dock.querySelector("[data-open-chat]").setAttribute("aria-expanded", "true");
+    if (opener) opener.setAttribute("aria-expanded", "true");
+    (sending ? windowElement.querySelector("[data-close-chat]") : input).focus();
   }
 
   function close() {
+    if (windowElement.hidden) return;
     windowElement.hidden = true;
     dock.classList.remove("open");
+    const launcher = dock.querySelector("[data-open-chat]");
+    launcher.setAttribute("aria-expanded", "false");
+    opener?.setAttribute("aria-expanded", "false");
+    (opener?.isConnected ? opener : launcher).focus();
   }
 
   document.addEventListener("click", (event) => {
-    if (event.target.closest("[data-open-chat]")) open();
+    const trigger = event.target.closest("[data-open-chat]");
+    if (trigger) open(trigger);
     if (event.target.closest("[data-close-chat]")) close();
-    const suggestion = event.target.closest(".chat-suggestions button");
-    if (suggestion) {
-      input.value = suggestion.textContent.trim();
-      form.requestSubmit();
+    const suggestion = event.target.closest("#chatSuggestions button");
+    if (suggestion) sendQuestion(suggestion.textContent.trim());
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !windowElement.hidden) {
+      event.preventDefault();
+      close();
     }
   });
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const question = input.value.trim();
-    if (!question) return;
+  function setSending(busy) {
+    sending = busy;
+    input.disabled = busy;
+    submit.disabled = busy;
+    for (const suggestion of suggestions) suggestion.disabled = busy;
+    messages.setAttribute("aria-busy", String(busy));
+  }
 
-    addTextMessage(question, "user");
-    input.value = "";
-    input.disabled = true;
-    submit.disabled = true;
+  async function sendQuestion(question, failedMessage) {
+    if (sending || !question) return;
+    if (question.length > input.maxLength) {
+      addTextMessage(`Câu hỏi tối đa ${input.maxLength} ký tự.`, "assistant error");
+      return;
+    }
+    retryButton?.remove();
+    retryButton = undefined;
+    if (failedMessage) failedMessage.remove();
+    else {
+      addTextMessage(question, "user");
+      input.value = "";
+    }
+    setSending(true);
     const loading = addTextMessage("Đang phân tích nhu cầu...", "assistant loading");
 
     try {
@@ -113,14 +146,26 @@ export function createChatController({productId = null, contextText = "RAG từ 
       loading.remove();
       addAssistantResponse(payload);
       history.push({role: "user", content: question}, {role: "assistant", content: payload.answer});
+      if (history.length > 8) history.splice(0, 2);
     } catch (error) {
       loading.remove();
-      addTextMessage(`Không thể kết nối backend: ${error.message}`, "assistant error");
+      const message = addTextMessage(error.message || "Dịch vụ chat chưa sẵn sàng.", "assistant error");
+      retryButton = document.createElement("button");
+      retryButton.type = "button";
+      retryButton.className = "secondary-button chat-retry";
+      retryButton.textContent = "Thử lại";
+      retryButton.addEventListener("click", () => sendQuestion(question, message));
+      message.appendChild(retryButton);
+      scrollToLatest();
     } finally {
-      input.disabled = false;
-      submit.disabled = false;
-      input.focus();
+      setSending(false);
+      if (!windowElement.hidden) input.focus();
     }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendQuestion(input.value.trim());
   });
 
   return {open, close};

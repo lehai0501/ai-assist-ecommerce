@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildChatPayload, buildContentPayload, loadProducts} from "../server.mjs";
+import {buildChatPayload, buildContentPayload, createDemoServer, loadProducts} from "../server.mjs";
 import {parseBudget, parseRequestedMonths, recommendProducts, toRecommendation} from "../recommendation.js";
-import {generateContentDraft} from "../content-generation.js";
+import {generateContentDraft, validateLockedFacts} from "../content-generation.js";
 
 const products = await loadProducts();
 
@@ -90,4 +90,73 @@ test("nội dung sản phẩm số không có hướng dẫn ngoại quan", () =
   const result = generateContentDraft(products[0], {length: "dai"});
   const content = JSON.stringify(result.draft).toLowerCase();
   assert.doesNotMatch(content, /ngoại quan|vệ sinh định kỳ/);
+});
+
+test("chat giữ nhu cầu và cập nhật ràng buộc ở các lượt nối tiếp", () => {
+  const history = [
+    {role: "user", content: "Cần công cụ dựng video dưới 50k"},
+    {role: "assistant", content: "Bạn muốn điều chỉnh ngân sách hay thời hạn?"}
+  ];
+  const {payload} = buildChatPayload({question: "Dưới 100k thôi, dùng một tháng", history}, products);
+  assert.equal(payload.intent.budgetMax, 100000);
+  assert.equal(payload.intent.durationMonths, 1);
+  assert.equal(payload.needsClarification, false);
+  assert.equal(payload.recommendations[0].productId, "capcut-pro-team-1m");
+  const newTopic = buildChatPayload({question: "Mình cần làm bảng tính Excel", history}, products).payload;
+  assert.equal(newTopic.intent.budgetMax, null);
+  assert.equal(newTopic.recommendations[0].productId, "m365-premium-1y");
+});
+
+test("chat xử lý ngân sách thiếu mục đích và câu hỏi quá dài", () => {
+  assert.equal(buildChatPayload({question: "100000"}, products).payload.needsClarification, true);
+  assert.equal(buildChatPayload({question: "a".repeat(301)}, products).status, 400);
+});
+
+test("API từ chối từ khóa rỗng hoặc các lựa chọn Content Studio sai", () => {
+  const valid = {productId: products[0].id, keywords: "thiết kế"};
+  for (const invalid of [{keywords: " ,;\n"}, {keywords: []}, {tone: "constructor"}, {channel: "invalid"}, {length: null}]) {
+    assert.equal(buildContentPayload({...valid, ...invalid}, products).status, 400);
+  }
+});
+
+test("cả sáu dữ kiện khóa được đối chiếu độc lập", () => {
+  const product = products[0];
+  const {lockedFacts} = generateContentDraft(product, {});
+  for (const key of Object.keys(lockedFacts)) {
+    const {passed, changedKeys, warnings} = validateLockedFacts(product, {...lockedFacts, [key]: null});
+    assert.equal(passed, false);
+    assert.deepEqual(changedKeys, [key]);
+    assert.equal(warnings.length, 1);
+  }
+});
+
+test("API đánh dấu dữ kiện viết sai trong nội dung nhưng giữ lockedFacts từ catalog", () => {
+  const product = products[0];
+  const body = {productId: product.id, keywords: "viết bài", raw: "Tên: Gói khác\nGiá 1,5 triệu. Tồn kho 999. Bảo hành 12 tháng. Tình trạng hết hàng. Thời hạn 3 tháng."};
+  const {payload} = buildContentPayload(body, products);
+  assert.equal(payload.validation.passed, false);
+  assert.deepEqual(payload.validation.changedKeys.toSorted(), ["availability", "duration", "name", "price", "stock", "warranty"]);
+  assert.equal(validateLockedFacts(product, payload.lockedFacts).passed, true);
+});
+
+test("Content Studio áp dụng đầy đủ bốn kênh, ba giọng văn và ba độ dài", () => {
+  const draft = (options) => generateContentDraft(products[0], {keywords: "viết bài", ...options}).draft;
+  const channels = ["website", "facebook", "zalo", "tiktok"].map((channel) => draft({channel, length: "ngan"}).marketingContent);
+  assert.equal(new Set(channels).size, 4);
+  for (const [index, label] of ["Website", "Facebook", "Zalo", "TikTok"].entries()) assert.ok(channels[index].startsWith(label));
+  const tones = ["than-thien", "chuyen-nghiep", "tre-trung"].map((tone) => draft({tone}).title);
+  assert.equal(new Set(tones).size, 3);
+  const lengths = ["ngan", "trung-binh", "dai"].map((length) => draft({length}).marketingContent.length);
+  assert.ok(lengths[0] < lengths[1] && lengths[1] < lengths[2]);
+});
+
+test("HTTP chỉ phục vụ tài nguyên frontend và trả 400 với JSON sai", async (context) => {
+  const server = createDemoServer(products);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  context.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  assert.equal((await fetch(`${base}/admin.js`)).status, 200);
+  assert.equal((await fetch(`${base}/.env.example`)).status, 404);
+  const invalid = await fetch(`${base}/api/generate-content`, {method: "POST", body: "null"});
+  assert.equal(invalid.status, 400);
 });
