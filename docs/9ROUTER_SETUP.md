@@ -81,7 +81,19 @@ Invoke-RestMethod http://127.0.0.1:4173/api/chat -Method Post -ContentType "appl
 
 Can thay `provider: "router"`, `intent.budgetMax: 100000`, `intent.durationMonths: 1` va recommendation co `productId` ton tai trong catalog.
 
-## 4. Fallback khi 9router loi
+## 4. Mot lenh kiem tra truoc khi thuyet trinh
+
+Sau khi `npm start` dang chay, mo terminal khac va chay:
+
+```powershell
+npm run demo:smoke
+```
+
+Lenh nay tu dong kiem tra status router, chatbot, admin login va Content Studio. Chi khi hien `demo smoke: PASS` moi nen bat dau trinh bay.
+
+Tren Windows, co the nhap dup file `START_DEMO.cmd` o thu muc goc. File se tu dong kiem tra 9router, build neu chua co, khoi dong `npm start`, mo hai tab storefront/admin va chay cung smoke test.
+
+## 5. Fallback khi 9router loi
 
 Khi 9router het quota, token sai, timeout hoac khong chay:
 
@@ -96,7 +108,7 @@ Neu muon demo hoan toan offline:
 AI_BACKEND_MODE=mock
 ```
 
-## 5. Dung ten mien cho buoi thuyet trinh
+## 6. Dung ten mien cho buoi thuyet trinh
 
 Khong expose port 20128. Chi expose Next.js qua tunnel/reverse proxy:
 
@@ -107,7 +119,7 @@ Ten mien HTTPS -> tunnel -> http://127.0.0.1:4173
 
 Cloudflare Tunnel la lua chon de demo de nhat vi khong can mo port modem. Test ten mien tu dien thoai dung 4G/5G truoc ngay trinh bay.
 
-## 6. Xu ly su co nhanh
+## 7. Xu ly su co nhanh
 
 | Hien tuong | Kiem tra | Cach xu ly |
 | --- | --- | --- |
@@ -119,7 +131,7 @@ Cloudflare Tunnel la lua chon de demo de nhat vi khong can mo port modem. Test t
 | Router loi | `/api/store/status` | Chuyen sang `AI_BACKEND_MODE=mock` |
 | Domain khong vao duoc | tunnel/firewall | Dung localhost va video du phong |
 
-## 7. Bao mat
+## 8. Bao mat
 
 - Khong commit `.env.local`, API key, token 9router hoac credentials tunnel.
 - Khong dung `NEXT_PUBLIC_AI_ROUTER_API_KEY`.

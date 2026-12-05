@@ -54,6 +54,8 @@ Xem [hướng dẫn kết nối API thật](docs/REAL_API_SETUP.md) và sao ché
 
 Xem [hướng dẫn chạy 9router cho ngày demo](docs/9ROUTER_SETUP.md) để kiểm tra model, token, fallback và tên miền.
 
+Trên Windows, có thể nhấp đúp `START_DEMO.cmd` ở thư mục gốc. File này kiểm tra 9router, build nếu cần, khởi động production server, mở storefront/admin và chạy smoke test.
+
 ### Chạy AI qua 9router
 
 Nếu 9router đang chạy local ở `http://127.0.0.1:20128/v1`, đặt các biến sau trong `.env.local`:
