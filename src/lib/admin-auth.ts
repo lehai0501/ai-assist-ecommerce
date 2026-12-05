@@ -35,7 +35,7 @@ export function isAdminSession(token?: string | null) {
 export const adminCookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
+  secure: String(process.env.ADMIN_COOKIE_SECURE || "false").trim().toLowerCase() === "true",
   path: "/",
   maxAge: 60 * 60 * 8,
 };
