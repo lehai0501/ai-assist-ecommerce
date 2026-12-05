@@ -34,6 +34,7 @@ AI_BACKEND_MODE=router
 AI_ROUTER_BASE_URL=http://127.0.0.1:20128/v1
 AI_ROUTER_API_KEY=
 AI_ROUTER_MODEL=cx/gpt-reserve
+AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_ROUTER_FALLBACK_TO_MOCK=true
 AI_ROUTER_GENERATE_ANSWER=true
@@ -42,9 +43,13 @@ ADMIN_COOKIE_SECURE=false
 
 `AI_ROUTER_API_KEY` co the de trong neu 9router dung bien moi truong `NINE_ROUTER_API_KEY`; adapter cung chap nhan `AI_ROUTER_API_KEY` neu muon dat ten rieng cho project.
 
+`AI_ROUTER_WIRE_API=responses` khop voi cau hinh Codex/9router trong `config.toml` (`wire_api = "responses"`). Neu mot ban 9router chi expose Chat Completions, dat `AI_ROUTER_WIRE_API=chat_completions`. Co the dung alias `NINE_ROUTER_BASE_URL` va `NINE_ROUTER_MODEL`, nhung nen giu bien `AI_ROUTER_*` trong project de de theo doi.
+
 Model mac dinh la `cx/gpt-reserve` de giam tai nguyen va van dap ung JSON/content demo. Neu model nay khong co trong tai khoan 9router, doi sang mot model co trong ket qua `/v1/models`, vi du `cx/gpt-5.6-luna`.
 
 Khi mo website bang domain HTTPS qua tunnel, co the dat `ADMIN_COOKIE_SECURE=true`. Khi demo bang `http://127.0.0.1:4173`, giu `false` de cookie dang nhap hoat dong tren local.
+
+Truoc khi mo domain, bat buoc dat ba bien rieng trong `.env.local`: `ADMIN_DEMO_EMAIL`, `ADMIN_DEMO_PASSWORD` va `ADMIN_SESSION_SECRET`. Khong dung credential mac dinh trong tai lieu, khong hien credential tren giao dien va khong commit `.env.local`.
 
 ## 3. Khoi dong local
 

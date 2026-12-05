@@ -19,10 +19,17 @@ export function aiServicePath(path: string) {
 }
 
 export function getAiRuntimeStatus() {
+  const routerBaseUrl = process.env.AI_ROUTER_BASE_URL || process.env.NINE_ROUTER_BASE_URL || null;
+  const routerModel = process.env.AI_ROUTER_MODEL || process.env.NINE_ROUTER_MODEL || null;
+  const routerWireApi = String(process.env.AI_ROUTER_WIRE_API || "responses").trim().toLowerCase() === "chat_completions"
+    ? "chat_completions"
+    : "responses";
   return {
     mode: aiBackendMode,
     prefix: aiPrefix,
-    routerConfigured: Boolean(String(process.env.AI_ROUTER_BASE_URL || "").trim()),
-    routerModel: process.env.AI_ROUTER_MODEL || null,
+    routerConfigured: Boolean(String(routerBaseUrl || "").trim()),
+    routerBaseUrl,
+    routerModel,
+    routerWireApi,
   };
 }

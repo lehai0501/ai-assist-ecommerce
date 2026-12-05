@@ -44,12 +44,13 @@ AI_BACKEND_MODE=router
 AI_ROUTER_BASE_URL=http://127.0.0.1:20128/v1
 AI_ROUTER_API_KEY=...
 AI_ROUTER_MODEL=cx/gpt-reserve
+AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_ROUTER_FALLBACK_TO_MOCK=true
 AI_ROUTER_GENERATE_ANSWER=true
 ```
 
-Backend gọi `/chat/completions` để trích xuất intent, tạo câu trả lời grounded và sinh draft Content Studio. Token chỉ nằm trong `.env.local` server-side. Không expose port 20128 ra Internet; nếu dùng domain cho buổi demo, chỉ expose Next.js qua HTTPS/tunnel.
+Backend gọi `/responses` (khớp `wire_api = "responses"` trong `config.toml`) để trích xuất intent, tạo câu trả lời grounded và sinh draft Content Studio. Nếu bản 9router chỉ có Chat Completions, đặt `AI_ROUTER_WIRE_API=chat_completions`. Token chỉ nằm trong `.env.local` server-side. Không expose port 20128 ra Internet; nếu dùng domain cho buổi demo, chỉ expose Next.js qua HTTPS/tunnel.
 
 Nếu model/router không hỗ trợ JSON schema strict, ứng dụng dùng JSON mode và validate lại trước khi dùng. Dữ kiện catalog, giá, tồn kho, thời hạn, bảo hành và economics vẫn do backend kiểm soát.
 

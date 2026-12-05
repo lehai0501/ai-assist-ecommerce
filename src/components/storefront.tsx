@@ -504,7 +504,9 @@ function AskAiWidget({locale, product}: {locale: Locale; product: Product | null
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({question: text, productId: product?.id || null, history}),
-        signal: AbortSignal.timeout(15_000),
+        // 9router may queue a low-cost model for 20-60 seconds. Keep the
+        // browser request alive long enough for the server-side timeout.
+        signal: AbortSignal.timeout(120_000),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.success) throw new Error(payload.errorCode || "CHAT_UNAVAILABLE");

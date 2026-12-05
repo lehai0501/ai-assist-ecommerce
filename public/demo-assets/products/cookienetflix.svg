@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">Netflix Premium 4K</title><desc id="desc">Netflix Premium streaming product artwork</desc>
+  <defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#111"/><stop offset="1" stop-color="#4e0710"/></linearGradient></defs>
+  <rect width="1200" height="675" rx="32" fill="url(#bg)"/><circle cx="1000" cy="120" r="210" fill="#e50914" opacity=".28"/><path d="M740 0h105l220 675H960z" fill="#e50914" opacity=".85"/>
+  <text x="84" y="180" fill="#e50914" font-family="Arial,sans-serif" font-size="92" font-weight="900">N</text><text x="170" y="175" fill="#fff" font-family="Arial,sans-serif" font-size="43" font-weight="800">NETFLIX</text><text x="84" y="310" fill="#fff" font-family="Arial,sans-serif" font-size="62" font-weight="800">PREMIUM 4K</text><text x="84" y="415" fill="#ffb5b9" font-family="Arial,sans-serif" font-size="29">Movies  •  Series  •  Ultra HD</text>
+</svg>

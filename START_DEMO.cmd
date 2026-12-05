@@ -65,6 +65,6 @@ if errorlevel 1 (
 echo.
 echo Storefront: %DEMO_URL%/
 echo Admin:      %DEMO_URL%/admin
-echo Tai khoan:   admin@shop-premium.demo / AdminDemo2026!
+echo Tai khoan admin: doc trong file .env.local (ADMIN_DEMO_EMAIL / ADMIN_DEMO_PASSWORD)
 echo.
 pause

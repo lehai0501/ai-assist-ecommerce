@@ -1,5 +1,7 @@
 # Tong quan do an
 
+> Tai lieu nay mo ta ban Next.js hien tai. `data.js`, `server.mjs`, cac file HTML/JS o thu muc goc la ban legacy de tham khao va khong duoc dung lam entrypoint cho buoi demo.
+
 ## Ten de tai
 
 Website thuong mai dien tu tich hop AI ho tro tu van san pham va sinh noi dung san pham.
@@ -9,14 +11,14 @@ Website thuong mai dien tu tich hop AI ho tro tu van san pham va sinh noi dung s
 Project da co san cac thanh phan sau:
 
 - Trang chu storefront va danh muc san pham.
-- 15 san pham mau trong `data.js`.
-- Trang chi tiet san pham `product.html`.
+- 15 san pham mau trong `public/demo-assets/products.json`.
+- Trang chi tiet san pham Next.js tai `src/app/product/[id]/page.tsx`.
 - Cua so chatbot tren trang chu va trang chi tiet.
-- Trang quan tri noi dung `admin.html`.
-- Backend Node.js trong `server.mjs`.
+- Trang quan tri noi dung Next.js tai `src/app/admin/page.tsx`.
+- API route Next.js trong `src/app/api`.
 - Hai API co ban: `/api/chat` va `/api/normalize-content`.
 
-Day la bo khung de nhom phat trien, khong can xay lai website.
+Bo demo chinh chay bang Next.js production server. Khong mo truc tiep `index.html` hoac `admin.html`.
 
 ## Muc tieu cuoi cung
 

@@ -73,6 +73,9 @@ function enrichQuestion(value: string) {
   if (/\b(xem phim|series|movie|4k)\b/.test(text)) aliases.push("netflix");
   if (/\b(xem video|nghe nhac|podcast|khong quang cao)\b/.test(text)) aliases.push("youtube");
   if (/\b(word|excel|powerpoint|bang tinh|office)\b/.test(text)) aliases.push("m365");
+  // Generic AI requests should still retrieve the AI catalog instead of being
+  // discarded because the normalized token is only two characters long.
+  if (/\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(text)) aliases.push("chatgpt", "gemini");
   return aliases.length ? `${value} ${aliases.join(" ")}` : value;
 }
 
@@ -97,6 +100,35 @@ function normalizedIntent(value: RouterIntent | null, fallbackQuestion: string) 
 
 function routerFallbackEnabled() {
   return String(process.env.AI_ROUTER_FALLBACK_TO_MOCK || "true").trim().toLowerCase() !== "false";
+}
+
+function localGeneralResponse(question: string) {
+  const normalized = normalize(question);
+  if (!normalized) return null;
+  const shortQuestion = normalized.split(" ").length <= 8;
+  if (shortQuestion && /\b(ban la ai|ban la ai vay|tro ly la ai|toi ten gi|ten ban la gi|ai day)\b/.test(normalized)) {
+    return {
+      success: true,
+      answer: "Mình là trợ lý chọn sản phẩm của Shop Premium. Bạn có thể hỏi mình về nhu cầu, ngân sách, thời hạn hoặc các gói AI phù hợp.",
+      intent: {purpose: question, budgetMax: null, durationMonths: null},
+      recommendations: [],
+      needsClarification: false,
+      clarifyingQuestion: "",
+      provider: "mock" as const,
+    };
+  }
+  if (shortQuestion && /^(xin chao|chao|hello|hi|alo|cam on|thanks)\b/.test(normalized)) {
+    return {
+      success: true,
+      answer: "Chào bạn! Mình có thể giúp chọn sản phẩm theo nhu cầu, ngân sách và thời hạn. Bạn đang cần công cụ gì?",
+      intent: {purpose: question, budgetMax: null, durationMonths: null},
+      recommendations: [],
+      needsClarification: true,
+      clarifyingQuestion: "Bạn đang cần công cụ gì, ngân sách khoảng bao nhiêu và muốn dùng trong bao lâu?",
+      provider: "mock" as const,
+    };
+  }
+  return null;
 }
 
 async function extractRouterIntent(question: string, history: ChatHistoryEntry[]) {
@@ -197,6 +229,8 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
 }
 
 export async function generateChatResponse(input: ChatRequest) {
+  const general = localGeneralResponse(input.question);
+  if (general) return general;
   if (aiBackendMode === "mock") {
     const settings = await getAdvisorSettings();
     const catalog = await getProducts("vi");

@@ -78,9 +78,13 @@ export function recommendFromCatalog(
   economics: Record<string, ProductEconomics | undefined> = {},
 ) {
   const normalizedQuestion = normalize(question);
+  const expandedQuestion = /\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(normalizedQuestion)
+    ? `${normalizedQuestion} chatgpt gemini claude copilot`
+    : normalizedQuestion;
+  const genericAiRequest = /\b(ai|tri tue nhan tao)\b/.test(normalizedQuestion);
   const budget = parseBudget(question);
   const durationMonths = parseDurationMonths(question);
-  const tokens = normalizedQuestion.split(" ").filter((token) => token.length > 2 && !ignored.has(token) && !/^\d+$/.test(token));
+  const tokens = expandedQuestion.split(" ").filter((token) => token.length > 2 && !ignored.has(token) && !/^\d+$/.test(token));
   const eligible = products
     .filter((product) => product.availability !== "out_of_stock")
     .filter((product) => !settings.requireKnownStock || product.stockKnown !== false)
@@ -94,12 +98,16 @@ export function recommendFromCatalog(
     .map((product) => {
       const name = normalize(`${product.name} ${product.category}`);
       const details = normalize(`${product.description} ${product.details || ""} ${product.duration || ""} ${product.warranty || ""}`);
-      const fitScore = tokens.reduce((total, token) => total + (name.includes(token) ? 6 : 0) + (details.includes(token) ? 2 : 0), 0);
+      const aiBonus = genericAiRequest && /(chatgpt|gemini|claude|copilot|grok)/.test(name) ? 8 : 0;
+      const fitScore = aiBonus + tokens.reduce((total, token) => total + (name.includes(token) ? 6 : 0) + (details.includes(token) ? 2 : 0), 0);
       return {product, fitScore, profit: profitFor(product, economics)};
     });
 
-  const matched = eligible.filter((item) => item.fitScore > 0);
-  const candidates = matched.length ? matched : eligible;
+  const aiEligible = genericAiRequest
+    ? eligible.filter((item) => /(chatgpt|gemini|claude|copilot|grok)/.test(normalize(`${item.product.name} ${item.product.category}`)))
+    : eligible;
+  const matched = aiEligible.filter((item) => item.fitScore > 0);
+  const candidates = matched.length ? matched : aiEligible;
   if (!candidates.length) {
     return {
       answer: "Hiện chưa có sản phẩm còn hàng phù hợp với ngân sách và điều kiện tồn kho này. Bạn thử tăng ngân sách hoặc đổi nhu cầu nhé.",
@@ -155,3 +163,6 @@ export function recommendFromCatalog(
 
   return {answer: `${intro}${comparison}`, recommendations, budget, durationMonths, usedProfitData: useProfit};
 }
+
+
+

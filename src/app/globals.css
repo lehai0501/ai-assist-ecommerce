@@ -83,6 +83,14 @@ p { text-wrap: pretty; }
 .nav-support { color: var(--brand-strong); }
 
 main { padding-block: 28px 78px; }
+.route-state { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--canvas); }
+.route-state > section { width: min(520px, 100%); display: grid; gap: 12px; justify-items: start; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 30px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.route-state h1 { margin: 0; font-size: clamp(28px, 5vw, 42px); }
+.route-state p:not(.route-kicker) { margin: 0; color: var(--muted); }
+.route-state-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; color: var(--brand-strong); background: var(--brand-pale); }
+.route-state-icon.warning { color: var(--warning); background: color-mix(in oklab, var(--warning) 12%, var(--surface)); }
+.route-state-icon.loading-pulse { animation: shimmer 1.2s linear infinite; background: linear-gradient(90deg, var(--brand-pale), var(--surface-soft), var(--brand-pale)); background-size: 200% 100%; }
+.route-state-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .hero-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: stretch; }
 .category-panel, .hero-slider, .quick-benefits, .product-card { border: 1px solid var(--line); background: var(--surface); }
 .category-panel { align-self: start; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-lg); }
@@ -707,6 +715,7 @@ footer { border-block-start: 1px solid var(--line); background: var(--surface); 
 .admin-login a, .admin-studio header a, .admin-studio header button { display: inline-flex; align-items: center; gap: 7px; color: var(--brand-strong); font-size: 13px; font-weight: 750; }
 .admin-demo-hint { color: var(--muted); font-size: 11px; }
 .admin-error { margin: 0; color: var(--danger); font-size: 12px; }
+.admin-progress { margin: 0; color: var(--brand-strong); font-size: 12px; font-weight: 750; }
 .admin-studio { padding: 24px; }
 .admin-studio > header { display: flex; width: min(1180px, 100%); align-items: center; justify-content: space-between; gap: 18px; margin: 0 auto 20px; }
 .admin-studio > header > div { display: flex; align-items: center; gap: 12px; }

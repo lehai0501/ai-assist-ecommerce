@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">Canva Pro Team</title><desc id="desc">Canva Pro team product artwork</desc>
+  <defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#6e35e8"/><stop offset=".55" stop-color="#05bfc4"/><stop offset="1" stop-color="#f5c548"/></linearGradient></defs>
+  <rect width="1200" height="675" rx="32" fill="url(#bg)"/><circle cx="1030" cy="120" r="190" fill="#fff" opacity=".16"/><circle cx="1080" cy="550" r="220" fill="#1a1a53" opacity=".22"/>
+  <text x="84" y="170" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="700">DESIGN FASTER</text><text x="84" y="285" fill="#fff" font-family="Arial,sans-serif" font-size="92" font-weight="800">Canva</text><text x="84" y="360" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">PRO TEAM</text>
+  <text x="84" y="455" fill="#fff" font-family="Arial,sans-serif" font-size="28">Templates  •  Brand kit  •  Collaboration</text><rect x="865" y="240" width="190" height="190" rx="38" fill="#fff" opacity=".9"/><circle cx="960" cy="335" r="52" fill="none" stroke="#6e35e8" stroke-width="18"/><path d="M930 335h60" stroke="#05bfc4" stroke-width="18" stroke-linecap="round"/>
+</svg>

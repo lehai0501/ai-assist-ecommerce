@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">YouTube Premium Family</title><desc id="desc">YouTube Premium 12 month product artwork</desc>
+  <defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c7182b"/><stop offset="1" stop-color="#6f0717"/></linearGradient></defs>
+  <rect width="1200" height="675" rx="32" fill="url(#bg)"/><circle cx="1020" cy="90" r="180" fill="#f55b64" opacity=".3"/><circle cx="1050" cy="610" r="230" fill="#30030b" opacity=".45"/>
+  <rect x="84" y="82" width="140" height="42" rx="21" fill="#fff" opacity=".2"/><text x="154" y="110" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="19" font-weight="700">FAMILY PLAN</text>
+  <text x="84" y="260" fill="#fff" font-family="Arial,sans-serif" font-size="70" font-weight="800">YouTube</text><text x="84" y="340" fill="#ffd9d9" font-family="Arial,sans-serif" font-size="56" font-weight="700">Premium 12M</text>
+  <text x="84" y="435" fill="#fff" font-family="Arial,sans-serif" font-size="27">No ads  •  Music  •  Family access</text><circle cx="1000" cy="320" r="105" fill="#fff"/><path d="M970 270 970 370 1050 320Z" fill="#c7182b"/>
+</svg>

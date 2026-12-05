@@ -8,3 +8,4 @@ node_modules.incomplete-backup/
 tmp/
 mock-data/runtime.json
 mock-data/advisor-settings.json
+mock-data/content-drafts.json

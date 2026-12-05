@@ -1,9 +1,10 @@
 import {createHash, timingSafeEqual} from "node:crypto";
 
 export const ADMIN_COOKIE = "shop_premium_admin_session";
-export const ADMIN_DEMO_EMAIL = process.env.ADMIN_DEMO_EMAIL || "admin@shop-premium.demo";
-const ADMIN_DEMO_PASSWORD = process.env.ADMIN_DEMO_PASSWORD || "AdminDemo2026!";
-const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "shop-premium-local-admin-demo-only";
+const isProduction = process.env.NODE_ENV === "production";
+export const ADMIN_DEMO_EMAIL = process.env.ADMIN_DEMO_EMAIL || (isProduction ? "" : "admin@shop-premium.demo");
+const ADMIN_DEMO_PASSWORD = process.env.ADMIN_DEMO_PASSWORD || (isProduction ? "" : "AdminDemo2026!");
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || (isProduction ? "" : "shop-premium-local-admin-demo-only");
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest();
@@ -14,6 +15,7 @@ function expectedToken() {
 }
 
 export function verifyAdminCredentials(email: string, password: string) {
+  if (!ADMIN_DEMO_EMAIL || !ADMIN_DEMO_PASSWORD || !ADMIN_SESSION_SECRET) return false;
   const actualEmail = digest(String(email || "").trim().toLowerCase());
   const expectedEmail = digest(ADMIN_DEMO_EMAIL.toLowerCase());
   const actualPassword = digest(String(password || ""));

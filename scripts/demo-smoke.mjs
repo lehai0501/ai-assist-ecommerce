@@ -1,4 +1,16 @@
+import {readFile} from "node:fs/promises";
+
 const baseUrl = String(process.env.DEMO_BASE_URL || "http://127.0.0.1:4173").replace(/\/$/, "");
+
+async function localEnv(name, fallback) {
+  try {
+    const source = await readFile(".env.local", "utf8");
+    const line = source.split(/\r?\n/).find((item) => item.startsWith(`${name}=`));
+    return line ? line.slice(name.length + 1).trim() : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 async function request(path, init = {}) {
   const response = await fetch(`${baseUrl}${path}`, {...init, signal: AbortSignal.timeout(120_000)});
@@ -20,13 +32,20 @@ function assert(condition, message) {
 const status = await request("/api/store/status");
 assert(status.payload.aiMode === "router", `Expected router mode, got ${status.payload.aiMode}`);
 assert(status.payload.aiRouterConfigured === true, "9router base URL is not configured");
+assert(["responses", "chat_completions"].includes(status.payload.aiRouterWireApi), `Unknown 9router wire API: ${status.payload.aiRouterWireApi}`);
 console.log(`status: router/${status.payload.aiRouterModel}`);
 
-const chat = await request("/api/chat", {
-  method: "POST",
-  headers: {"Content-Type": "application/json"},
-  body: JSON.stringify({question: "Can cong cu dung video TikTok duoi 100k trong 1 thang"}),
-});
+let chat;
+for (let attempt = 1; attempt <= 3; attempt += 1) {
+  chat = await request("/api/chat", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({question: "Can cong cu dung video TikTok duoi 100k trong 1 thang"}),
+  });
+  if (chat.payload.provider === "router" || attempt === 3) break;
+  console.log(`chat: fallback mock on attempt ${attempt}, retrying...`);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+}
 assert(chat.payload.provider === "router", `Chat provider is ${chat.payload.provider}`);
 assert(chat.payload.intent?.budgetMax === 100000, "Chat budget extraction failed");
 assert(chat.payload.intent?.durationMonths === 1, "Chat duration extraction failed");
@@ -36,7 +55,7 @@ console.log(`chat: ${chat.payload.provider}, ${chat.payload.recommendations[0].p
 const login = await request("/api/admin/login", {
   method: "POST",
   headers: {"Content-Type": "application/json"},
-  body: JSON.stringify({email: "admin@shop-premium.demo", password: "AdminDemo2026!"}),
+  body: JSON.stringify({email: await localEnv("ADMIN_DEMO_EMAIL", "admin@shop-premium.demo"), password: await localEnv("ADMIN_DEMO_PASSWORD", "AdminDemo2026!")}),
 });
 const setCookie = login.response.headers.get("set-cookie");
 assert(setCookie, "Admin login did not return a session cookie");

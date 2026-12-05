@@ -2,6 +2,8 @@
 
 Storefront Shop Premium có chế độ mock để demo offline và adapter backend để chuyển sang Core API/AI thật bằng biến môi trường. Secret chỉ tồn tại ở server.
 
+Ban demo chinh la Next.js (`src/app`, `src/components`, `public/demo-assets/products.json`). Cac file HTML/JS cu o thu muc goc la legacy, khong dung lam entrypoint.
+
 ## Tài liệu làm việc nhóm
 
 - [Tổng quan hệ thống](docs/PROJECT_OVERVIEW.md)
@@ -65,6 +67,7 @@ AI_BACKEND_MODE=router
 AI_ROUTER_BASE_URL=http://127.0.0.1:20128/v1
 AI_ROUTER_API_KEY=token-cua-9router
 AI_ROUTER_MODEL=cx/gpt-reserve
+AI_ROUTER_WIRE_API=responses
 AI_ROUTER_FALLBACK_TO_MOCK=true
 AI_ROUTER_GENERATE_ANSWER=true
 ```

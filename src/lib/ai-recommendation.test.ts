@@ -85,6 +85,15 @@ describe("AI advisor ranking", () => {
     expect(result.recommendations.some((item) => item.product.id === "unknown")).toBe(false);
   });
 
+  it("treats a generic AI request as an AI product request", () => {
+    const result = recommendFromCatalog(
+      [product("chatgpt", 105_000), product("gemini", 160_000, 10, {name: "Gemini Advanced", category: "gemini", description: "Trợ lý AI"})],
+      "cần gói AI dưới 200k dùng 1 tháng",
+      settings({strategy: "customer_fit"}),
+    );
+    expect(result.recommendations[0].product.id).toBe("chatgpt");
+  });
+
   it("filters products by the requested duration before ranking", () => {
     const result = recommendFromCatalog(
       [product("one-month", 100_000, 10, {duration: "30 ngày"}), product("one-year", 100_000, 10, {duration: "12 tháng"})],
@@ -94,3 +103,6 @@ describe("AI advisor ranking", () => {
     expect(result.recommendations.map((item) => item.product.id)).toEqual(["one-year"]);
   });
 });
+
+
+
