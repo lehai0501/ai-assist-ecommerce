@@ -156,6 +156,10 @@ test("HTTP chỉ phục vụ tài nguyên frontend và trả 400 với JSON sai"
   context.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
   assert.equal((await fetch(`${base}/admin.js`)).status, 200);
+  for (const route of ["/", "/search.html", "/product.html", "/cart.html", "/checkout.html", "/lookup.html", "/order.html", "/account.html", "/profile.html"]) {
+    assert.equal((await fetch(`${base}${route}`)).status, 200, route);
+  }
+  assert.equal((await fetch(`${base}/storefront-app.js`)).status, 200);
   assert.equal((await fetch(`${base}/.env.example`)).status, 404);
   const invalid = await fetch(`${base}/api/generate-content`, {method: "POST", body: "null"});
   assert.equal(invalid.status, 400);

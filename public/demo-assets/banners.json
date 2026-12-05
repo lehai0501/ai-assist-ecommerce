@@ -1,0 +1,97 @@
+{
+  "success": true,
+  "locale": "vi",
+  "banners": [
+    {
+      "id": "banner_2864a5a427c3211e",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": null,
+      "sortOrder": 1,
+      "placement": "promo_2",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_2864a5a427c3211e.png"
+    },
+    {
+      "id": "banner_50fb90c2fdcb687e",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": "canvaprobhf",
+      "sortOrder": 1,
+      "placement": "promo_5",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_50fb90c2fdcb687e.png"
+    },
+    {
+      "id": "banner_6d76423cb04b7406",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": null,
+      "sortOrder": 1,
+      "placement": "promo_6",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_6d76423cb04b7406.png"
+    },
+    {
+      "id": "banner_a58faa630ca7fcca",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": "web_44bbf1fd34f29916",
+      "sortOrder": 1,
+      "placement": "hero",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_a58faa630ca7fcca.png"
+    },
+    {
+      "id": "banner_a6e1580e197fb94e",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": "ytb_12m_bhf",
+      "sortOrder": 1,
+      "placement": "promo_4",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_a6e1580e197fb94e.png"
+    },
+    {
+      "id": "banner_c35626edba3c6e82",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": "capcutpro1mcanhan",
+      "sortOrder": 1,
+      "placement": "promo_3",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_c35626edba3c6e82.png"
+    },
+    {
+      "id": "banner_ffa6e06e0179f779",
+      "title": "",
+      "subtitle": "",
+      "imageAlt": "Shop Premium",
+      "productId": "sale_link18mgemini",
+      "sortOrder": 1,
+      "placement": "promo_1",
+      "imageAvailable": true,
+      "startsAt": null,
+      "endsAt": null,
+      "imageUrl": "/demo-assets/banners/banner_ffa6e06e0179f779.png"
+    }
+  ]
+}

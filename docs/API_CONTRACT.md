@@ -47,13 +47,20 @@ POST /api/chat
       "warranty": "30 ngay",
       "availability": "Con hang",
       "score": 0.95,
-      "reason": "Phu hop de dung video ngan va nam trong ngan sach 100000 dong."
+      "reason": "Cao hon lua chon co ban 20000 dong; nhan them bao hanh 30 ngay.",
+      "recommendationType": "upgrade",
+      "comparison": {
+        "priceDifference": 20000,
+        "addedBenefits": ["bao hanh 30 ngay"]
+      }
     }
   ],
   "needsClarification": false,
   "clarifyingQuestion": ""
 }
 ```
+
+`recommendationType` co the la `primary`, `base` hoac `upgrade`. `comparison` chi chua du lieu cong khai de khach so sanh. Gia von, phi va loi nhuan tuyet doi khong xuat hien trong response.
 
 ### Response khi can hoi them
 
@@ -71,7 +78,35 @@ POST /api/chat
 }
 ```
 
-## 2. Sinh noi dung san pham
+## 2. Chinh sach tu van admin
+
+```text
+GET /api/admin/advisor-settings
+PUT /api/admin/advisor-settings
+```
+
+Hai route nay yeu cau session admin. Payload luu cac tuy chon:
+
+```json
+{
+  "settings": {
+    "strategy": "balanced",
+    "stockPreference": "high_stock",
+    "requireKnownStock": true,
+    "minimumStock": 1,
+    "allowUpsell": true,
+    "maxUpsellPercent": 60,
+    "maxRecommendations": 3
+  }
+}
+```
+
+- `strategy`: `customer_fit`, `balanced` hoac `profit`.
+- San pham het hang, vuot ngan sach hoac duoi muc ton toi thieu luon bi loai truoc khi xep hang.
+- `profit` chi duoc dung khi tat ca san pham dang so sanh co du gia von va phi. Neu thieu, backend tu dong quay ve muc do phu hop.
+- Khi nang goi, response chi hien chenh lech gia va quyen loi cong khai; khong hien gia von hoac loi nhuan.
+
+## 3. Sinh noi dung san pham
 
 ### Endpoint
 
@@ -142,7 +177,7 @@ Trong luc chuyen doi, backend co the giu alias `/api/normalize-content` de giao 
 
 Ban nhap co `validation.passed: false` hien canh bao va bi chan duyet. `changedKeys` dung ten truong nhu `price` va `stock`.
 
-## 3. Response loi chung
+## 4. Response loi chung
 
 ```json
 {
@@ -156,9 +191,10 @@ Status code du kien:
 - `404`: khong tim thay san pham.
 - `503`: AI API chua san sang hoac dang loi.
 
-## 4. Nguyen tac bat buoc
+## 5. Nguyen tac bat buoc
 
 - Frontend khong duoc gui hoac luu API key.
 - Backend phai lay gia, thoi han, bao hanh va ton kho tu catalog.
+- Backend phai lay gia von va phi tu nguon noi bo rieng, khong gop vao catalog cong khai.
 - AI chi duoc dien dat thong tin, khong duoc tao lai cac truong khoa.
 - Neu khong co san pham lien quan, `recommendations` phai la mang rong thay vi tra san pham ngau nhien.

@@ -9,7 +9,8 @@ import {generateContentDraft, validateContentOptions} from "./content-generation
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 4173);
 const PUBLIC_FILES = new Set([
-  "index.html", "product.html", "admin.html", "styles.css", "data.js", "app.js", "product.js",
+  "index.html", "product.html", "search.html", "cart.html", "checkout.html", "lookup.html", "order.html",
+  "account.html", "profile.html", "admin.html", "styles.css", "data.js", "store.js", "storefront-app.js",
   "chat-ui.js", "admin.js", "content-generation.js"
 ]);
 const CONTENT_TYPES = {
