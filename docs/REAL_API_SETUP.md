@@ -47,7 +47,7 @@ AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_ROUTER_FALLBACK_TO_MOCK=true
-AI_ROUTER_GENERATE_ANSWER=true
+AI_ROUTER_GENERATE_ANSWER=false
 ```
 
 Backend gọi `/responses` (khớp `wire_api = "responses"` trong `config.toml`) để trích xuất intent, tạo câu trả lời grounded và sinh draft Content Studio. Nếu bản 9router chỉ có Chat Completions, đặt `AI_ROUTER_WIRE_API=chat_completions`. Token chỉ nằm trong `.env.local` server-side. Không expose port 20128 ra Internet; nếu dùng domain cho buổi demo, chỉ expose Next.js qua HTTPS/tunnel.

@@ -4,6 +4,7 @@ import {recommendFromCatalog} from "./ai-recommendation";
 import {getAdvisorSettings, getLocalProductEconomics} from "./advisor-settings";
 import {aiBackendMode, aiServicePath, getAiRuntimeStatus} from "./ai-service-runtime";
 import {parseRouterJson, routerChat} from "./ai-router";
+import {isOutOfScopeQuestion, OUT_OF_SCOPE_ANSWER} from "./ai-scope";
 import {coreFetch} from "./core-api";
 import {createContentDraft, validateGeneratedDraftFacts, type ContentOptions} from "./content-studio";
 import {getProducts} from "./store-service";
@@ -229,6 +230,18 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
 }
 
 export async function generateChatResponse(input: ChatRequest) {
+  if (isOutOfScopeQuestion(input.question)) {
+    return {
+      success: true,
+      answer: OUT_OF_SCOPE_ANSWER,
+      intent: {purpose: input.question, budgetMax: null, durationMonths: null},
+      recommendations: [],
+      needsClarification: false,
+      clarifyingQuestion: "",
+      outOfScope: true,
+      provider: "guardrail" as const,
+    };
+  }
   const general = localGeneralResponse(input.question);
   if (general) return general;
   if (aiBackendMode === "mock") {

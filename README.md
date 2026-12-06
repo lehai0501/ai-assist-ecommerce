@@ -69,7 +69,7 @@ AI_ROUTER_API_KEY=token-cua-9router
 AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_FALLBACK_TO_MOCK=true
-AI_ROUTER_GENERATE_ANSWER=true
+AI_ROUTER_GENERATE_ANSWER=false
 ```
 
 Next.js gọi 9router ở server-side. Backend vẫn tự lọc catalog, kiểm tra tồn kho, xếp hạng upsell và ghi đè dữ kiện khóa; model không được tự quyết định giá hoặc tồn kho. Nếu router lỗi hoặc hết quota, `AI_ROUTER_FALLBACK_TO_MOCK=true` cho phép demo tiếp tục bằng logic local.
