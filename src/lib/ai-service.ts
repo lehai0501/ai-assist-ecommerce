@@ -107,7 +107,7 @@ function localGeneralResponse(question: string) {
   const normalized = normalize(question);
   if (!normalized) return null;
   const shortQuestion = normalized.split(" ").length <= 8;
-  if (shortQuestion && /\b(ban la ai|ban la ai vay|tro ly la ai|toi ten gi|ten ban la gi|ai day)\b/.test(normalized)) {
+  if (shortQuestion && /\b(ban la ai|ban la ai vay|tro ly la ai|toi ten gi|ten ban la gi|ban ten gi|ai day)\b/.test(normalized)) {
     return {
       success: true,
       answer: "Mình là trợ lý chọn sản phẩm của Shop Premium. Bạn có thể hỏi mình về nhu cầu, ngân sách, thời hạn hoặc các gói AI phù hợp.",
@@ -118,7 +118,7 @@ function localGeneralResponse(question: string) {
       provider: "mock" as const,
     };
   }
-  if (shortQuestion && /^(xin chao|chao|hello|hi|alo|cam on|thanks)\b/.test(normalized)) {
+  if (shortQuestion && /^(xin chao|chao|hello|hi|alo|cam on|thanks|cam on ban)\b/.test(normalized)) {
     return {
       success: true,
       answer: "Chào bạn! Mình có thể giúp chọn sản phẩm theo nhu cầu, ngân sách và thời hạn. Bạn đang cần công cụ gì?",
