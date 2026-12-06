@@ -81,7 +81,7 @@ export function recommendFromCatalog(
   question: string,
   settings: AdvisorSettings = DEFAULT_ADVISOR_SETTINGS,
   economics: Record<string, ProductEconomics | undefined> = {},
-  options: {allowDemoProduct?: boolean} = {},
+  options: {allowDemoProduct?: boolean; includeAllCandidates?: boolean} = {},
 ) {
   const normalizedQuestion = normalize(question);
   const expandedQuestion = /\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(normalizedQuestion)
@@ -133,7 +133,9 @@ export function recommendFromCatalog(
 
   const base = [...candidates].sort((left, right) => left.product.price - right.product.price || right.fitScore - left.fitScore)[0];
   const upsellCeiling = Math.round(base.product.price * (1 + settings.maxUpsellPercent / 100));
-  const allowed = settings.allowUpsell
+  const allowed = options.includeAllCandidates
+    ? candidates
+    : settings.allowUpsell
     ? candidates.filter((item) => item.product.price <= upsellCeiling)
     : candidates.filter((item) => item.product.price === base.product.price);
   const rankingPool = allowed.length ? allowed : [base];

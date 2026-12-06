@@ -112,6 +112,17 @@ describe("AI advisor ranking", () => {
     expect(result.recommendations).toHaveLength(0);
   });
 
+  it("can list all matching packages for a broad brand question", () => {
+    const result = recommendFromCatalog(
+      [product("gemini", 45_000, 10, {name: "Google AI Pro", category: "gemini"}), product("youtube", 400_000, 10, {name: "YouTube Premium", category: "youtube"})],
+      "google có những gói nào gemini youtube",
+      settings({strategy: "customer_fit"}),
+      {},
+      {includeAllCandidates: true},
+    );
+    expect(result.recommendations.map((item) => item.product.id)).toEqual(["gemini", "youtube"]);
+  });
+
   it("filters products by the requested duration before ranking", () => {
     const result = recommendFromCatalog(
       [product("one-month", 100_000, 10, {duration: "30 ngày"}), product("one-year", 100_000, 10, {duration: "12 tháng"})],

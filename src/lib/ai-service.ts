@@ -78,10 +78,13 @@ function enrichQuestion(value: string) {
   // Generic AI requests should still retrieve the AI catalog instead of being
   // discarded because the normalized token is only two characters long.
   if (/\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(text)) aliases.push("chatgpt", "gemini");
+  // Google is represented by multiple catalog lines (Gemini and YouTube).
+  // Expand the brand locally so a broad brand question can list both.
+  if (/\bgoogle\b/.test(text)) aliases.push("gemini", "youtube");
   return aliases.length ? `${value} ${aliases.join(" ")}` : value;
 }
 
-type CatalogTopic = "design" | "video" | "coding" | "ai" | "office" | "entertainment" | "tools";
+type CatalogTopic = "design" | "video" | "coding" | "ai" | "office" | "entertainment" | "google" | "tools";
 
 function catalogTopic(value: string): CatalogTopic | null {
   const text = normalize(value);
@@ -89,6 +92,7 @@ function catalogTopic(value: string): CatalogTopic | null {
   if (/\b(lap trinh|viet code|coding|python|javascript|typescript|debug|code)\b/.test(text)) return "coding";
   if (/\b(dung video|edit video|cat ghep|tiktok|short video|video|capcut)\b/.test(text)) return "video";
   if (/\b(word|excel|powerpoint|bang tinh|office|van phong|m365|microsoft)\b/.test(text)) return "office";
+  if (/\bgoogle\b/.test(text)) return "google";
   if (/\b(xem phim|series|movie|netflix|xem video|nghe nhac|podcast|giai tri|youtube)\b/.test(text)) return "entertainment";
   if (/\b(viet content|tom tat|tro ly ai|chat bot|chatbot|chatgpt|gemini|claude|copilot|tri tue nhan tao|\bai\b)\b/.test(text)) return "ai";
   if (/\b(bot telegram|tu dong hoa|notion|linkedin|source code|ma nguon)\b/.test(text)) return "tools";
@@ -102,6 +106,7 @@ const topicCategories: Record<CatalogTopic, string[]> = {
   ai: ["chatgpt", "gemini"],
   office: ["m365"],
   entertainment: ["netflix", "youtube"],
+  google: ["gemini", "youtube"],
   tools: ["tools", "notion", "linkedin"],
 };
 
@@ -289,8 +294,11 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
   });
   const maximumRelevance = Math.max(0, ...scoredCatalog.map((item) => item.relevance));
   const relevanceThreshold = Math.max(2, Math.ceil(maximumRelevance * 0.45));
+  const broadCatalogRequest = /\b(co nhung goi|nhung goi nao|cac goi|danh sach|goi nao)\b/.test(normalize(enrichedQuestion));
   const relevantCatalog = input.productId
     ? catalog
+    : broadCatalogRequest && topic
+      ? topicCatalog
     : scoredCatalog.filter((item) => item.relevance >= relevanceThreshold).map((item) => item.product);
   if (!relevantCatalog.length) {
     const clarifyingQuestion = "Bạn cần sản phẩm cho mục đích gì, ngân sách bao nhiêu và muốn dùng trong bao lâu?";
@@ -305,7 +313,10 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
       provider,
     };
   }
-  const result = recommendFromCatalog(relevantCatalog, enrichedQuestion, settings, getLocalProductEconomics(), {allowDemoProduct: Boolean(input.productId)});
+  const result = recommendFromCatalog(relevantCatalog, enrichedQuestion, settings, getLocalProductEconomics(), {
+    allowDemoProduct: Boolean(input.productId),
+    includeAllCandidates: broadCatalogRequest,
+  });
   const durationMonths = intent.durationMonths;
   const recommendations = result.recommendations.map((item, index) => ({
     productId: item.product.id,
@@ -324,11 +335,14 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
       addedBenefits: item.addedBenefits,
     },
   }));
+  const answer = broadCatalogRequest && recommendations.length > 1
+    ? `Catalog hiện có các gói phù hợp: ${recommendations.map((item) => `${item.name} (${item.price.toLocaleString("vi-VN")}đ)`).join(", ")}.`
+    : result.answer;
   const needsClarification = recommendations.length === 0 || /cho mình biết thêm|chưa xác định rõ|mục đích gì/iu.test(result.answer);
   const clarifyingQuestion = needsClarification ? result.answer : "";
   return {
     success: true,
-    answer: result.answer,
+    answer,
     intent: {purpose: intent.purpose, budgetMax: intent.budgetMax, durationMonths},
     recommendations,
     needsClarification,
