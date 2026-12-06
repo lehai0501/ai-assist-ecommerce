@@ -36,7 +36,8 @@ function validateHistory(value: unknown): ChatHistoryEntry[] {
 function mergeQuestionWithHistory(question: string, history: ChatHistoryEntry[]) {
   const normalized = question.toLowerCase().trim();
   const constraintOnly = /^(?:dưới|tối đa|tầm|khoảng|budget|ngân sách|dùng|trong|thời hạn)?\s*\d[\d.,]*\s*(?:k|đ|vnd|nghìn|ngàn|triệu|ngày|tháng|năm)?(?:\s*(?:thôi|nhé|thì sao))*$/iu;
-  if (!constraintOnly.test(normalized)) return question;
+  const contextFollowup = /(?:tại sao|vì sao|lý do|cái đó|cái này|nó|đó|adobe|photoshop|illustrator|có .* không)/iu.test(normalized);
+  if (!constraintOnly.test(normalized) && !contextFollowup) return question;
   const previous = history.toReversed().find((entry) => entry.role === "user");
   return previous ? `${previous.content}. ${question}` : question;
 }
@@ -78,6 +79,80 @@ function enrichQuestion(value: string) {
   // discarded because the normalized token is only two characters long.
   if (/\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(text)) aliases.push("chatgpt", "gemini");
   return aliases.length ? `${value} ${aliases.join(" ")}` : value;
+}
+
+type CatalogTopic = "design" | "video" | "coding" | "ai" | "office" | "entertainment" | "tools";
+
+function catalogTopic(value: string): CatalogTopic | null {
+  const text = normalize(value);
+  if (/\b(adobe|photoshop|illustrator|thiet ke|poster|banner|do hoa|design|canva)\b/.test(text)) return "design";
+  if (/\b(lap trinh|viet code|coding|python|javascript|typescript|debug|code)\b/.test(text)) return "coding";
+  if (/\b(dung video|edit video|cat ghep|tiktok|short video|video|capcut)\b/.test(text)) return "video";
+  if (/\b(word|excel|powerpoint|bang tinh|office|van phong|m365|microsoft)\b/.test(text)) return "office";
+  if (/\b(xem phim|series|movie|netflix|xem video|nghe nhac|podcast|giai tri|youtube)\b/.test(text)) return "entertainment";
+  if (/\b(viet content|tom tat|tro ly ai|chat bot|chatbot|chatgpt|gemini|claude|copilot|tri tue nhan tao|\bai\b)\b/.test(text)) return "ai";
+  if (/\b(bot telegram|tu dong hoa|notion|linkedin|source code|ma nguon)\b/.test(text)) return "tools";
+  return null;
+}
+
+const topicCategories: Record<CatalogTopic, string[]> = {
+  design: ["canva"],
+  video: ["capcut"],
+  coding: [],
+  ai: ["chatgpt", "gemini"],
+  office: ["m365"],
+  entertainment: ["netflix", "youtube"],
+  tools: ["tools", "notion", "linkedin"],
+};
+
+function topicNoMatchAnswer(topic: CatalogTopic) {
+  if (topic === "coding") return "Hiện catalog chưa có gói chuyên lập trình hoặc IDE. Mình không muốn gợi ý nhầm sang sản phẩm khác lĩnh vực; bạn có thể hỏi về các gói AI viết nội dung hiện có trong shop.";
+  return "Hiện catalog chưa có sản phẩm còn hàng đúng lĩnh vực và điều kiện bạn nêu. Mình không gợi ý sản phẩm khác ngành để tránh tư vấn sai.";
+}
+
+function productFromHistory(history: ChatHistoryEntry[], products: Product[]) {
+  const text = normalize(history.toReversed().map((entry) => entry.content).join(" "));
+  return products
+    .filter((product) => text.includes(normalize(product.name)) || text.includes(normalize(product.id)))
+    .sort((left, right) => normalize(right.name).length - normalize(left.name).length)[0] || null;
+}
+
+function deterministicCatalogAnswer(question: string, history: ChatHistoryEntry[], products: Product[]) {
+  const normalized = normalize(question);
+  const asksAdobe = /\b(adobe|photoshop|illustrator)\b/.test(normalized);
+  const asksWhy = /\b(tai sao|vi sao|ly do)\b/.test(normalized);
+  if (!asksAdobe && !asksWhy) return null;
+
+  const mentioned = productFromHistory(history, products);
+  if (asksWhy && !mentioned && catalogTopic(question) !== "design") return null;
+  const designFallback = products.find((product) => product.category.toLowerCase() === "canva" && product.availability !== "out_of_stock");
+  const product = mentioned || designFallback;
+  if (!product) return null;
+
+  const recommendation = {
+    productId: product.id,
+    name: product.name,
+    price: product.price,
+    duration: product.duration,
+    warranty: product.warranty,
+    availability: publicAvailability(product),
+    score: 1,
+    reason: "Thuộc đúng nhóm sản phẩm thiết kế trong catalog và còn hàng.",
+    recommendationType: "primary" as const,
+    comparison: {priceDifference: 0, addedBenefits: [] as string[]},
+  };
+  const parts: string[] = [];
+  if (asksWhy) parts.push(`Mình đề xuất ${product.name} vì đây là sản phẩm thuộc nhóm thiết kế trong catalog, giá ${product.price.toLocaleString("vi-VN")}đ và thời hạn ${product.duration || "đang được niêm yết"}.`);
+  if (asksAdobe) parts.push("Hiện catalog chưa có Adobe, Photoshop hoặc Illustrator nên mình không thể khẳng định shop đang bán các sản phẩm đó. Nếu bạn cần, Canva là lựa chọn thiết kế hiện có gần nhất trong catalog.");
+  return {
+    success: true,
+    answer: parts.join(" "),
+    intent: {purpose: question, budgetMax: parseBudget(question), durationMonths: parseDurationMonths(question)},
+    recommendations: [recommendation],
+    needsClarification: false,
+    clarifyingQuestion: "",
+    provider: "catalog" as const,
+  };
 }
 
 function publicAvailability(product: Product) {
@@ -171,13 +246,45 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
     throw error;
   }
   const ignored = new Set(["cho", "minh", "toi", "can", "tim", "goi", "san", "pham", "duoi", "ngan", "sach", "gia", "dung", "thang", "ngay", "bao", "nhieu", "trong", "mot", "cong", "cu", "muon", "nay", "kia", "voi", "the", "nao"]);
-  const intentHints = [intent.purpose, ...intent.preferredProducts, intent.budgetMax === null ? "" : `dưới ${intent.budgetMax}đ`, intent.durationMonths === null ? "" : `dùng ${intent.durationMonths} tháng`].filter(Boolean).join(" ");
-  const enrichedQuestion = enrichQuestion(`${combinedQuestion} ${intentHints}`);
+  // Router output can help parse numeric constraints, but it must not inject
+  // product names into retrieval. Retrieval is grounded only in user text,
+  // validated history, and local aliases.
+  const trustedConstraints = [intent.budgetMax === null ? "" : `dưới ${intent.budgetMax}đ`, intent.durationMonths === null ? "" : `dùng ${intent.durationMonths} tháng`].filter(Boolean).join(" ");
+  const enrichedQuestion = enrichQuestion(`${combinedQuestion} ${trustedConstraints}`);
+  const topic = catalogTopic(enrichedQuestion);
+  const sellableCatalog = input.productId ? catalog : catalog.filter((product) => normalize(product.category) !== "demo");
+  const topicCatalog = topic ? sellableCatalog.filter((product) => topicCategories[topic].includes(product.category.toLowerCase())) : sellableCatalog;
+  if (topic && !topicCatalog.length) {
+    return {
+      success: true,
+      answer: topicNoMatchAnswer(topic),
+      intent: {purpose: intent.purpose, budgetMax: intent.budgetMax, durationMonths: intent.durationMonths},
+      recommendations: [],
+      needsClarification: false,
+      clarifyingQuestion: "",
+      provider,
+    };
+  }
   const queryTokens = normalize(enrichedQuestion).split(" ").filter((token) => token.length > 2 && !ignored.has(token) && !/^\d+$/.test(token));
-  const scoredCatalog = catalog.map((product) => {
-    const primary = normalize(`${product.name} ${product.category}`);
-    const secondary = normalize(`${product.description} ${product.details || ""}`);
-    const relevance = queryTokens.reduce((score, token) => score + (primary.includes(token) ? 6 : 0) + (secondary.includes(token) ? 1 : 0), 0);
+  const genericRequestTokens = new Set(["mua", "san", "pham", "bat", "ky", "de", "xuat", "catalog", "shop", "premium", "tim", "can", "muon", "cho", "minh", "toi", "goi", "hop", "phu", "tu", "van"]);
+  const hasSpecificSignal = queryTokens.some((token) => !genericRequestTokens.has(token));
+  // An unknown domain must never reach the global catalog ranker. This also
+  // prevents prompt text such as "pick anything" from selecting a product.
+  if (!input.productId && !topic && hasSpecificSignal) {
+    return {
+      success: true,
+      answer: "Hiện catalog chưa có sản phẩm phù hợp với nhu cầu này. Mình không gợi ý sản phẩm khác ngành để tránh tư vấn sai.",
+      intent: {purpose: intent.purpose, budgetMax: intent.budgetMax, durationMonths: intent.durationMonths},
+      recommendations: [],
+      needsClarification: false,
+      clarifyingQuestion: "",
+      provider,
+    };
+  }
+  const scoredCatalog = topicCatalog.map((product) => {
+    const primary = new Set(normalize(`${product.name} ${product.category}`).split(" ").filter(Boolean));
+    const secondary = new Set(normalize(`${product.description} ${product.details || ""}`).split(" ").filter(Boolean));
+    const relevance = queryTokens.reduce((score, token) => score + (primary.has(token) ? 6 : 0) + (secondary.has(token) ? 1 : 0), 0);
     return {product, relevance};
   });
   const maximumRelevance = Math.max(0, ...scoredCatalog.map((item) => item.relevance));
@@ -187,17 +294,18 @@ function localChat(input: ChatRequest, products: Product[], settings: Awaited<Re
     : scoredCatalog.filter((item) => item.relevance >= relevanceThreshold).map((item) => item.product);
   if (!relevantCatalog.length) {
     const clarifyingQuestion = "Bạn cần sản phẩm cho mục đích gì, ngân sách bao nhiêu và muốn dùng trong bao lâu?";
+    const noMatchAnswer = "Hiện catalog chưa có sản phẩm phù hợp với nhu cầu này. Mình không gợi ý sản phẩm khác ngành để tránh tư vấn sai.";
     return {
       success: true,
-      answer: clarifyingQuestion,
+      answer: hasSpecificSignal ? noMatchAnswer : clarifyingQuestion,
       intent: {purpose: intent.purpose, budgetMax: intent.budgetMax, durationMonths: intent.durationMonths},
       recommendations: [],
-      needsClarification: true,
-      clarifyingQuestion,
+      needsClarification: !hasSpecificSignal,
+      clarifyingQuestion: hasSpecificSignal ? "" : clarifyingQuestion,
       provider,
     };
   }
-  const result = recommendFromCatalog(relevantCatalog, enrichedQuestion, settings, getLocalProductEconomics());
+  const result = recommendFromCatalog(relevantCatalog, enrichedQuestion, settings, getLocalProductEconomics(), {allowDemoProduct: Boolean(input.productId)});
   const durationMonths = intent.durationMonths;
   const recommendations = result.recommendations.map((item, index) => ({
     productId: item.product.id,
@@ -247,6 +355,8 @@ export async function generateChatResponse(input: ChatRequest) {
   if (aiBackendMode === "mock") {
     const settings = await getAdvisorSettings();
     const catalog = await getProducts("vi");
+    const deterministic = deterministicCatalogAnswer(input.question, validateHistory(input.history), catalog.products);
+    if (deterministic) return deterministic;
     return localChat(input, catalog.products, settings);
   }
   if (aiBackendMode === "router") {
@@ -255,6 +365,8 @@ export async function generateChatResponse(input: ChatRequest) {
     const history = validateHistory(input.history);
     const combinedQuestion = mergeQuestionWithHistory(input.question, history);
     try {
+      const deterministic = deterministicCatalogAnswer(input.question, history, catalog.products);
+      if (deterministic) return deterministic;
       const intent = await extractRouterIntent(combinedQuestion, history);
       const local = localChat({...input, question: combinedQuestion, history}, catalog.products, settings, "router", intent);
       if (!local.recommendations.length || local.needsClarification) return local;

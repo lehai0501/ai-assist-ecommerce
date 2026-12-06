@@ -19,6 +19,10 @@ function normalize(value: string) {
     .trim();
 }
 
+function tokenSet(value: string) {
+  return new Set(normalize(value).split(" ").filter(Boolean));
+}
+
 export function parseBudget(question: string) {
   const text = normalize(question);
   const million = text.match(/(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b/);
@@ -50,6 +54,7 @@ function productDurationRange(value?: string) {
 }
 
 const ignored = new Set(["cho", "minh", "toi", "can", "tim", "goi", "san", "pham", "duoi", "ngan", "sach", "gia"]);
+const genericTokens = new Set(["cong", "cu", "dung", "trong", "mot", "thang", "ngay", "nam", "bao", "nhieu", "phu", "hop", "tu", "van", "toi", "muon", "tim", "can", "goi", "san", "pham", "gia", "duoi", "ngan", "sach"]);
 
 function publicBenefits(base: Product, product: Product) {
   const benefits: string[] = [];
@@ -76,6 +81,7 @@ export function recommendFromCatalog(
   question: string,
   settings: AdvisorSettings = DEFAULT_ADVISOR_SETTINGS,
   economics: Record<string, ProductEconomics | undefined> = {},
+  options: {allowDemoProduct?: boolean} = {},
 ) {
   const normalizedQuestion = normalize(question);
   const expandedQuestion = /\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(normalizedQuestion)
@@ -85,8 +91,11 @@ export function recommendFromCatalog(
   const budget = parseBudget(question);
   const durationMonths = parseDurationMonths(question);
   const tokens = expandedQuestion.split(" ").filter((token) => token.length > 2 && !ignored.has(token) && !/^\d+$/.test(token));
+  const hasSpecificQuerySignal = tokens.some((token) => !genericTokens.has(token));
   const eligible = products
     .filter((product) => product.availability !== "out_of_stock")
+    // The seeded checkout item is for flow testing and must never be sold by the advisor.
+    .filter((product) => options.allowDemoProduct || normalize(product.category) !== "demo")
     .filter((product) => !settings.requireKnownStock || product.stockKnown !== false)
     .filter((product) => !product.stockKnown || Number(product.stock) >= settings.minimumStock)
     .filter((product) => budget === null || product.price <= budget)
@@ -96,10 +105,12 @@ export function recommendFromCatalog(
       return range ? durationMonths >= range[0] && durationMonths <= range[1] : false;
     })
     .map((product) => {
-      const name = normalize(`${product.name} ${product.category}`);
-      const details = normalize(`${product.description} ${product.details || ""} ${product.duration || ""} ${product.warranty || ""}`);
-      const aiBonus = genericAiRequest && /(chatgpt|gemini|claude|copilot|grok)/.test(name) ? 8 : 0;
-      const fitScore = aiBonus + tokens.reduce((total, token) => total + (name.includes(token) ? 6 : 0) + (details.includes(token) ? 2 : 0), 0);
+      const name = `${product.name} ${product.category}`;
+      const details = `${product.description} ${product.details || ""} ${product.duration || ""} ${product.warranty || ""}`;
+      const nameTokens = tokenSet(name);
+      const detailTokens = tokenSet(details);
+      const aiBonus = genericAiRequest && ["chatgpt", "gemini", "claude", "copilot", "grok"].some((token) => nameTokens.has(token)) ? 8 : 0;
+      const fitScore = aiBonus + tokens.reduce((total, token) => total + (nameTokens.has(token) ? 6 : 0) + (detailTokens.has(token) ? 2 : 0), 0);
       return {product, fitScore, profit: profitFor(product, economics)};
     });
 
@@ -107,7 +118,9 @@ export function recommendFromCatalog(
     ? eligible.filter((item) => /(chatgpt|gemini|claude|copilot|grok)/.test(normalize(`${item.product.name} ${item.product.category}`)))
     : eligible;
   const matched = aiEligible.filter((item) => item.fitScore > 0);
-  const candidates = matched.length ? matched : aiEligible;
+  // Never use the full catalog as a fallback after a specific query misses.
+  // Returning no match is safer than recommending an unrelated product.
+  const candidates = matched.length ? matched : hasSpecificQuerySignal ? [] : aiEligible;
   if (!candidates.length) {
     return {
       answer: "Hiện chưa có sản phẩm còn hàng phù hợp với ngân sách và điều kiện tồn kho này. Bạn thử tăng ngân sách hoặc đổi nhu cầu nhé.",

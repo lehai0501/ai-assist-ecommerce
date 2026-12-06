@@ -94,6 +94,24 @@ describe("AI advisor ranking", () => {
     expect(result.recommendations[0].product.id).toBe("chatgpt");
   });
 
+  it("does not fall back to unrelated products for a specific unmatched brand", () => {
+    const result = recommendFromCatalog(
+      [product("chatgpt", 105_000)],
+      "có Adobe Photoshop không",
+      settings({strategy: "customer_fit"}),
+    );
+    expect(result.recommendations).toHaveLength(0);
+  });
+
+  it("never recommends the seeded demo checkout item", () => {
+    const result = recommendFromCatalog(
+      [{...product("demo", 1_000), name: "Sản phẩm Demo", category: "Demo"}, product("chatgpt", 105_000)],
+      "mình cần máy pha cà phê espresso",
+      settings({strategy: "customer_fit"}),
+    );
+    expect(result.recommendations).toHaveLength(0);
+  });
+
   it("filters products by the requested duration before ranking", () => {
     const result = recommendFromCatalog(
       [product("one-month", 100_000, 10, {duration: "30 ngày"}), product("one-year", 100_000, 10, {duration: "12 tháng"})],
