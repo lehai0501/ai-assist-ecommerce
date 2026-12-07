@@ -15,8 +15,8 @@ export function chatRuntimePolicy() {
   return {
     model: String(process.env.AI_CHAT_MODEL || process.env.AI_ROUTER_MODEL || process.env.NINE_ROUTER_MODEL || "cx/gpt-5.6-luna").trim(),
     // This is a ceiling, not a delay: successful model work resolves immediately.
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? Math.max(1000, Math.min(8000, timeout)) : 8000,
-    natural: process.env.AI_CHAT_STYLE !== "fast",
+    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? Math.max(500, Math.min(2500, timeout)) : 2500,
+    natural: process.env.AI_CHAT_STYLE === "natural",
   };
 }
 

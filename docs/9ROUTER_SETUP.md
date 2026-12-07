@@ -37,8 +37,8 @@ AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_CHAT_MODEL=cx/gpt-5.6-luna
-AI_CHAT_TIMEOUT_MS=8000
-AI_CHAT_STYLE=natural
+AI_CHAT_TIMEOUT_MS=2500
+AI_CHAT_STYLE=fast
 AI_ROUTER_FALLBACK_TO_MOCK=true
 ADMIN_COOKIE_SECURE=false
 ```
@@ -47,7 +47,7 @@ ADMIN_COOKIE_SECURE=false
 
 `AI_ROUTER_WIRE_API=responses` khop voi cau hinh Codex/9router trong `config.toml` (`wire_api = "responses"`). Neu mot ban 9router chi expose Chat Completions, dat `AI_ROUTER_WIRE_API=chat_completions`. Co the dung alias `NINE_ROUTER_BASE_URL` va `NINE_ROUTER_MODEL`, nhung nen giu bien `AI_ROUTER_*` trong project de de theo doi.
 
-Chatbot dung model rieng `AI_CHAT_MODEL=cx/gpt-5.6-luna`, `AI_CHAT_TIMEOUT_MS=8000`, `AI_CHAT_STYLE=natural`. Them ba bien nay vao `.env.local`; Content Studio tiep tuc dung `AI_ROUTER_MODEL=cx/gpt-reserve`. Moi cau tra loi chi goi AI toi da mot lan: dien dat tu van khi da ro nhu cau, hoac phan loai neu chua ro. Backend chon goi va khoa cac du kien thuong mai. Qua han hoac loi viet khong hop le thi tra tu van tu catalog; khong bao dam nha cung cap luon sinh xong truoc tran tam giay. `answerStyle: ai` la loi AI hop le, `local` la loi backend. Chay `npm run test:advisor:live` de kiem tra hoi thoai, thoi gian HTTP va ty le AI/du phong. Bien cu `AI_ROUTER_GENERATE_ANSWER` khong con duoc su dung.
+Chatbot mac dinh `AI_CHAT_STYLE=fast`, tra catalog ngay khi hieu nhu cau. Model `AI_CHAT_MODEL` chi phan loai cau chua ro voi tran 2500ms. Neu chon `natural`, writer chi doi toi da 800ms. Sau hai loi/timeout, tam ngung goi AI 30 giay; toi da hai model request chat dong thoi moi process. Cap nhat `.env.local` va restart server de ap dung. Content Studio giu `AI_ROUTER_MODEL=cx/gpt-reserve` va timeout rieng. `answerStyle: ai` la loi AI hop le, `local` la loi backend. Chay `npm run test:advisor:live` de do thoi gian HTTP va kiem tra hoi thoai. Bien cu `AI_ROUTER_GENERATE_ANSWER` khong con duoc su dung.
 
 Khi mo website bang domain HTTPS qua tunnel, co the dat `ADMIN_COOKIE_SECURE=true`. Khi demo bang `http://127.0.0.1:4173`, giu `false` de cookie dang nhap hoat dong tren local.
 

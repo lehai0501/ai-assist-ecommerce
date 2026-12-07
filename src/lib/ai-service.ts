@@ -12,6 +12,7 @@ import type {Product} from "./types";
 import {ADVISOR_WRITER_PROMPT, validateWrittenAdvice} from "./advisor-writer";
 import {chatRuntimePolicy, needsSemanticHelp, requestsDetailedWording, withinChatDeadline} from "./advisor-response-policy";
 import {ADVISOR_INTENT_PROMPT} from "./advisor-training";
+import {advisorRouterHealth} from "./advisor-router-health";
 
 export type {ChatHistoryEntry, ChatRequest} from "./advisor-conversation";
 
@@ -60,8 +61,13 @@ export async function generateChatResponse(input: ChatRequest) {
   const semantic = needsSemanticHelp(local, input.question);
   const write = !semantic && (policy.natural || requestsDetailedWording(input.question));
   if (!semantic && !write) return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const};
+  const release = advisorRouterHealth.acquire();
+  if (!release) {
+    if (!routerFallbackEnabled()) throw new Error("AI_CHAT_CIRCUIT_OPEN");
+    return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const, fallbackReason: "AI_CHAT_CIRCUIT_OPEN"};
+  }
   try {
-    return await withinChatDeadline(async (signal) => {
+    const result = await withinChatDeadline(async (signal) => {
       if (semantic) {
         const hint = await extractAdvisorHint(input, catalog.products, signal);
         // Once the need is understood, respond immediately; never queue a
@@ -81,8 +87,11 @@ export async function generateChatResponse(input: ChatRequest) {
       ], {json: true, temperature: 0.35, maxTokens: 300, model: policy.model, timeoutMs: policy.timeoutMs, signal, reasoningEffort: "low"});
       const answer = validateWrittenAdvice(parseRouterJson(writing.content), advicePlan);
       return {...publicChat(local), ...(answer ? {answer} : {}), provider: "router" as const, answerStyle: answer ? "ai" as const : "local" as const};
-    }, Math.max(1, Math.min(policy.timeoutMs, 7800 - (Date.now() - startedAt))));
+    }, Math.max(1, Math.min(policy.timeoutMs, semantic ? 2500 : 800, 2500 - (Date.now() - startedAt))));
+    release(true);
+    return result;
   } catch (error) {
+    release(false);
     if (!routerFallbackEnabled()) throw error;
     return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const, fallbackReason: error instanceof Error && error.message === "AI_CHAT_DEADLINE" ? "AI_CHAT_DEADLINE" : "AI_ROUTER_UNAVAILABLE"};
   }

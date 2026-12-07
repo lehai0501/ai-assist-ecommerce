@@ -10,10 +10,15 @@ vi.mock("./advisor-settings", () => ({getAdvisorSettings: async () => DEFAULT_AD
 vi.mock("./store-service", () => ({getProducts: async () => snapshot}));
 vi.mock("./core-api", () => ({coreFetch: dependencies.coreFetch}));
 import {generateChatResponse} from "./ai-service";
+import {AdvisorRouterHealth, advisorRouterHealth} from "./advisor-router-health";
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   vi.resetAllMocks();
   vi.unstubAllEnvs();
+  vi.stubEnv("AI_CHAT_STYLE", "natural");
+  const health = new AdvisorRouterHealth();
+  vi.spyOn(advisorRouterHealth, "acquire").mockImplementation(() => health.acquire());
   dependencies.routerChat.mockResolvedValue({content: '{"categories":[],"evidence":""}'});
 });
 afterEach(() => vi.useRealTimers());
@@ -118,7 +123,7 @@ describe("router consultation boundary", () => {
   it("makes only one model call for a known recommendation", async () => {
     await generateChatResponse({question: "ChatGPT dưới 200k"});
     expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
-    expect(dependencies.routerChat.mock.calls[0][1]).toMatchObject({timeoutMs: 8000, reasoningEffort: "low"});
+    expect(dependencies.routerChat.mock.calls[0][1]).toMatchObject({timeoutMs: 2500, reasoningEffort: "low"});
   });
   it("keeps the customer's context without repeatedly sending old catalog answers to the writer", async () => {
     await generateChatResponse({question: "Có bảo hành dài hơn không?", history: [
@@ -149,18 +154,18 @@ describe("router consultation boundary", () => {
     expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
     expect(JSON.parse(dependencies.routerChat.mock.calls[0][0][1].content).facts.primary).toContain("1 ngày");
   });
-  it("returns a complete recommendation before the eight-second ceiling if the model stalls", async () => {
+  it("returns a complete recommendation after at most 800ms if optional wording stalls", async () => {
     vi.useFakeTimers();
     dependencies.routerChat.mockImplementation(() => new Promise(() => {}));
     const pending = generateChatResponse({question: "CapCut dưới 100k trong 1 tháng"});
-    await vi.advanceTimersByTimeAsync(7800);
+    await vi.advanceTimersByTimeAsync(800);
     const result = await pending;
     expect(result).toMatchObject({provider: "catalog", fallbackReason: "AI_CHAT_DEADLINE"});
     expect(result.recommendations[0].productId).toBe("capcutpro1mcanhan");
     expect(dependencies.routerChat.mock.calls[0][1].signal.aborted).toBe(true);
     expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
   });
-  it.each([1500, 5500])("returns a valid model answer immediately at %d ms without waiting for the ceiling", async (latency) => {
+  it.each([100, 500])("returns a valid model answer immediately at %d ms without waiting for the ceiling", async (latency) => {
     vi.useFakeTimers();
     dependencies.routerChat.mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, latency));
@@ -179,5 +184,60 @@ describe("router consultation boundary", () => {
     const result = await generateChatResponse({question: "Bảo hành bao lâu?", productId: "gptapbh1d"});
     expect(result.answer).toContain("1 ngày");
     expect(dependencies.routerChat).not.toHaveBeenCalled();
+  });
+  it.each(["Chào shop", "CapCut dưới 100k trong 1 tháng", "ChatGPT dưới 200k"])("does not wait for a stalled router for a known request: %s", async (question) => {
+    vi.useFakeTimers();
+    vi.stubEnv("AI_CHAT_STYLE", "");
+    dependencies.routerChat.mockImplementation(() => new Promise(() => {}));
+    const result = await generateChatResponse({question});
+    expect(result).toMatchObject({provider: "catalog", answerStyle: "local"});
+    expect(result.answer).toBeTruthy();
+    expect(dependencies.routerChat).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("still interprets unfamiliar needs in fast mode within the semantic budget", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("AI_CHAT_STYLE", "fast");
+    dependencies.routerChat.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return {content: JSON.stringify({categories: ["canva"], evidence: "lên visual cho chiến dịch"})};
+    });
+    const pending = generateChatResponse({question: "Mình lên visual cho chiến dịch cho shop, có 100k"});
+    await vi.advanceTimersByTimeAsync(1200);
+    const result = await pending;
+    expect(result.recommendations[0].productId).toBe("canvaprobhf");
+    expect(result).toMatchObject({provider: "router"});
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
+  });
+  it("aborts semantic calls at 2500ms, skips a failing router and recovers after cooldown", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("AI_CHAT_STYLE", "fast");
+    dependencies.routerChat.mockImplementation(() => new Promise(() => {}));
+    const input = {question: "Mình lên visual cho chiến dịch cho shop, có 100k"};
+    for (let index = 0; index < 2; index++) {
+      const pending = generateChatResponse(input);
+      await vi.advanceTimersByTimeAsync(2500);
+      const response = await pending;
+      expect(response).toMatchObject({provider: "catalog", fallbackReason: "AI_CHAT_DEADLINE", needsClarification: true});
+      expect(dependencies.routerChat.mock.calls[index][1].signal.aborted).toBe(true);
+    }
+    expect(await generateChatResponse(input)).toMatchObject({fallbackReason: "AI_CHAT_CIRCUIT_OPEN"});
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(30_000);
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["canva"], evidence: "lên visual cho chiến dịch"})});
+    expect((await generateChatResponse(input)).recommendations[0].productId).toBe("canvaprobhf");
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("returns immediately under load instead of queuing a third model call", async () => {
+    vi.useFakeTimers();
+    dependencies.routerChat.mockImplementation(() => new Promise(() => {}));
+    const input = {question: "Mình lên visual cho chiến dịch cho shop, có 100k"};
+    const first = generateChatResponse(input);
+    const second = generateChatResponse(input);
+    expect(await generateChatResponse(input)).toMatchObject({fallbackReason: "AI_CHAT_CIRCUIT_OPEN"});
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2500);
+    await Promise.all([first, second]);
   });
 });
