@@ -2,13 +2,14 @@ import {durationRange, fitsDuration, fold, normalize, parseBudget, parseDuration
 import {recommendFromCatalog} from "./ai-recommendation";
 import {DEFAULT_ADVISOR_SETTINGS, type AdvisorSettings, type ProductEconomics} from "./advisor-types";
 import type {Product} from "./types";
-import {buyingProfile, buyingReason, nextBuyingQuestion, productCaution, renderAdvicePlan, upgradeValue, warrantyMonths, type AdvicePlan, type BuyingPriority, type BuyingProfile} from "./advisor-selling";
-import {asksUpgradeValue, budgetOfferReply, isPriceReference, monthlyBudget, purchaseSupport, selectionFromReply, warrantyRequest} from "./advisor-followup";
+import {buyingProfile, buyingReason, nextBuyingQuestion, productCaution, renderAdvicePlan, sameProductFamily, upgradeValue, warrantyMonths, warrantyTerms, type AdvicePlan, type BuyingPriority, type BuyingProfile} from "./advisor-selling";
+import {asksUpgradeValue, budgetOfferReply, choosesWarranty, isPriceReference, monthlyBudget, purchaseSupport, selectionFromReply, warrantyRequest} from "./advisor-followup";
+import {compareProductPlans} from "./advisor-comparison";
 
 export type ChatHistoryEntry = {role: "user" | "assistant"; content: string};
 export type ChatRequest = {question: string; productId?: string | null; history?: ChatHistoryEntry[]};
 export const ADVISOR_CATEGORIES = ["chatgpt", "gemini", "capcut", "canva", "youtube", "netflix", "m365", "notion", "linkedin", "tools"] as const;
-type Category = typeof ADVISOR_CATEGORIES[number];
+type Category = string;
 export type AdvisorHint = {categories?: Category[]; budgetMax?: number | null; durationMonths?: number | null; priority?: BuyingPriority; objection?: BuyingProfile["objection"]};
 
 const brands: Array<[Category, RegExp]> = [
@@ -29,7 +30,7 @@ const purposes: Array<[Category[], RegExp, string]> = [
   [["chatgpt", "gemini"], /\b(viet (?:content|noi dung|bai)|content|tom tat|tai lieu|tro ly ai|ai|tri tue nhan tao|lap trinh|coding|viet code|debug|giai bai|hoc tap|hoc bai|on thi|hoc online)\b/, "dùng trợ lý AI"],
 ];
 const unknownBrands = /\b(adobe|photoshop|illustrator|spotify|claude|codex|copilot|grok|cursor|midjourney)\b/;
-const detailPattern = /\b(bao hanh|kich hoat|mat khau|email|gmail|tai khoan|thiet bi|may|hoan tien|doi tra|loi|dieu kien|the thanh toan|gia|bao nhieu|ton kho|con hang|het hang|giao hang|nhan hang|su dung|cach dung|huong dan|quyen loi|tinh nang|co gi|thoi han|bao lau|2fa|9router|codex)\b/;
+const detailPattern = /\b(bao hanh|kich hoat|mat khau|email|gmail|tai khoan|thiet bi|may|hoan tien|doi tra|loi|dieu kien|the thanh toan|gia|bao nhieu|ton kho|con hang|het hang|giao hang|nhan hang|su dung|cach dung|huong dan|quyen loi|tinh nang|co gi|co nhung gi|lam duoc gi|dung lam gi|giup duoc gi|thoi han|bao lau|2fa|9router|codex)\b/;
 const comparisonPattern = /\b(so sanh|khac nhau|khac gi|hay la|nen chon|voi nhau|dang tien|hop ly hon|tot hon)\b|\bhay\b/;
 const money = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 const categoryOf = (product: Product) => normalize(product.category);
@@ -47,18 +48,27 @@ export function validateHistory(value: unknown): ChatHistoryEntry[] {
   });
 }
 
-function signals(value: string) {
+function signals(value: string, products: Product[]) {
   const text = normalize(value);
-  const excluded = brands.filter(([, pattern]) => {
+  const catalogBrands: Array<[Category, RegExp]> = [...brands];
+  // A product can live in a broad category (for example Cursor under tools).
+  // Recognize its named brand as well as the category label.
+  const namedBrand = text.match(unknownBrands)?.[0];
+  const namedProducts = namedBrand ? products.filter((product) => normalize(product.name).split(" ").includes(namedBrand)) : [];
+  for (const product of namedProducts) catalogBrands.push([categoryOf(product), new RegExp(`\\b${namedBrand}\\b`)]);
+  for (const category of new Set(products.map(categoryOf).filter((category) => category && category !== "demo"))) {
+    if (!catalogBrands.some(([known]) => known === category)) catalogBrands.push([category, new RegExp(`\\b${category}\\b`)]);
+  }
+  const excluded = catalogBrands.filter(([, pattern]) => {
     const mention = text.match(pattern);
     return mention?.index !== undefined && /(?:khong (?:muon|thich|can|chon|dung|lay)|bo|tru)\s*$/.test(text.slice(0, mention.index));
   }).map(([category]) => category);
-  const explicit = brands.filter(([category, pattern]) => pattern.test(text) && !excluded.includes(category)).map(([category]) => category);
+  const explicit = catalogBrands.filter(([category, pattern]) => pattern.test(text) && !excluded.includes(category)).map(([category]) => category);
   let matches = purposes.filter(([, pattern]) => pattern.test(text));
   if (matches.length > 1) matches = matches.filter(([categories]) => !categories.includes("chatgpt"));
   const categories = explicit.length ? explicit : [...new Set(matches.flatMap(([categories]) => categories))];
   if (!categories.length && /\bgoogle\b/.test(text)) categories.push("gemini", "youtube");
-  return {categories: categories.filter((category) => !excluded.includes(category)), explicit, excluded, purpose: matches.map(([, , label]) => label).join(" và ")};
+  return {categories: [...new Set(categories.filter((category) => !excluded.includes(category)))], explicit, excluded, namedProductIds: namedProducts.map((product) => product.id), purpose: matches.map(([, , label]) => label).join(" và ")};
 }
 
 function requestedDuration(question: string) {
@@ -96,11 +106,13 @@ export function conversationContext(input: ChatRequest, products: Product[], hin
   let constraints = "";
   let excludedCategories: Category[] = [];
   let activeTurns: string[] = [];
+  let namedProductIds: string[] = [];
   let lastAssistant = "";
   const turns = [...history, {role: "user", content: input.question}];
   for (const entry of turns) {
     if (entry.role === "assistant") { lastAssistant = entry.content; continue; }
     let turn = entry.content;
+    if (choosesWarranty(turn, lastAssistant)) turn = "Ưu tiên bảo hành dài";
     const offerReply = budgetOfferReply(turn, lastAssistant, products);
     if (offerReply) turn = offerReply.accepted ? `Ngân sách ${offerReply.amount}đ, ưu tiên bảo hành dài` : "Giữ ngân sách hiện tại, không nâng gói, ưu tiên bảo hành dài";
     if (/^(duoc|dong y|ok|oke|vay cung duoc|lay thoi han do|co)( nhe| nha)?$/.test(normalize(turn))) {
@@ -110,7 +122,7 @@ export function conversationContext(input: ChatRequest, products: Product[], hin
       if (offeredBudget) turn = `Ngân sách ${offeredBudget}`;
     }
     const text = normalize(turn);
-    const next = signals(turn);
+    const next = signals(turn, products);
     const changesTopic = next.categories.length > 0 && categories.length > 0 && !next.categories.some((category) => categories.includes(category));
     if (changesTopic || /\b(doi nhu cau|hoi cai khac|bat dau lai)\b/.test(text)) {
       budgetMax = null;
@@ -121,8 +133,10 @@ export function conversationContext(input: ChatRequest, products: Product[], hin
       excludedCategories = [];
       purpose = "";
       activeTurns = [];
+      namedProductIds = [];
     }
     if (next.categories.length) categories = next.categories;
+    if (next.explicit.length) namedProductIds = next.namedProductIds;
     if (next.purpose) purpose = next.purpose;
     excludedCategories = [...new Set([...excludedCategories.filter((category) => !next.explicit.includes(category)), ...next.excluded])];
     categories = categories.filter((category) => !excludedCategories.includes(category));
@@ -146,10 +160,10 @@ export function conversationContext(input: ChatRequest, products: Product[], hin
     constraints += ` ${turn}`;
     activeTurns.push(turn);
   }
-  const current = signals(input.question);
+  const current = signals(input.question, products);
   const productContext = products.find((p) => p.id === input.productId);
-  if (!categories.length && productContext && ADVISOR_CATEGORIES.includes(categoryOf(productContext) as Category)) categories = [categoryOf(productContext) as Category];
-  if (!categories.length && hint.categories?.length) categories = hint.categories.filter((category) => ADVISOR_CATEGORIES.includes(category));
+  if (!categories.length && productContext) categories = [categoryOf(productContext)];
+  if (!categories.length && hint.categories?.length) categories = hint.categories.filter((category) => products.some((product) => categoryOf(product) === category));
   if (budgetMax === null && hint.budgetMax !== undefined && hint.budgetMax !== null && Number.isFinite(hint.budgetMax) && hint.budgetMax >= 0) budgetMax = hint.budgetMax;
   if (durationMonths === null && hint.durationMonths && Number.isFinite(hint.durationMonths) && hint.durationMonths > 0) durationMonths = hint.durationMonths;
   const recent = [...history].reverse().find((entry) => entry.role === "assistant" && mentionedProducts(entry.content, products).length);
@@ -158,16 +172,20 @@ export function conversationContext(input: ChatRequest, products: Product[], hin
   const currentProfile = buyingProfile([input.question]);
   if (hint.priority && currentProfile.priority === "balanced" && !profile.declinedUpgrade) profile.priority = hint.priority;
   if (hint.objection && !currentProfile.objection) profile.objection = hint.objection;
-  return {categories, excludedCategories, purpose: purpose || categories.join(", "), budgetMax, flexibleBudget, durationMonths, minimumWarranty, history, current, productContext, referenced, constraints, profile};
+  return {categories, excludedCategories, purpose: purpose || categories.join(", "), budgetMax, flexibleBudget, durationMonths, minimumWarranty, history, current, productContext, referenced, constraints, profile, activeTurns, namedProductIds};
 }
 
 function productLines(product: Product) {
-  return [...new Set([product.description, ...(product.details || "").split(/\n/), product.policy || "", ...(product.faq || []).flatMap((faq) => [faq.answer])]
+  return [...new Set([product.description, ...(product.details || "").split(/\n/), product.policy || "", warrantyTerms(product), ...(product.faq || []).flatMap((faq) => [faq.answer])]
     .map((line) => line.replace(/^[-\s]+/, "").trim()).filter((line) => line.length > 18 && !/^(quy trinh kich hoat|thong tin san pham|huong dan kich hoat|huong dan su dung|thong tin goi|tinh nang chinh|dieu kien ap dung)$/.test(normalize(line))))];
 }
 
 function evidence(product: Product, question: string) {
   const text = normalize(question);
+  if (/quyen loi|tinh nang|co gi|co nhung gi|lam duoc|dung lam gi|giup duoc gi/.test(text)) {
+    const section = (product.details || "").match(/(?:^|\n)Tính năng nổi bật\s*\n((?:[ \t]*-[^\n]+\n?)+)/i)?.[1];
+    if (section) return section.trim().split("\n").slice(0, 5);
+  }
   const patterns: RegExp[] = [];
   if (/\b(bao hanh|hoan tien|doi tra|loi|hong)\b/.test(text)) patterns.push(/bao hanh|hoan tien|doi tai khoan|khong bao hanh/);
   if (/kich hoat|nhan hang|giao hang|mat khau|email|gmail|2fa|cach dung|huong dan|mua|thanh toan/.test(text)) patterns.push(/email|gmail|mat khau|2fa|kich hoat|giao hang|loi moi|dang nhap|ma don hang|hoan tat|thanh toan/);
@@ -218,13 +236,25 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   const text = normalize(input.question);
   const previousAnswer = context.history.at(-1)?.role === "assistant" ? context.history.at(-1)!.content : "";
   const offerReply = budgetOfferReply(input.question, previousAnswer, catalog);
+  const warrantyChoice = choosesWarranty(input.question, previousAnswer);
   const intent = {purpose: context.purpose, budgetMax: context.budgetMax, durationMonths: context.durationMonths};
   const reply = (answer: string, recommendations: ReturnType<typeof publicRecommendation>[] = [], question = "", advicePlan?: AdvicePlan) => ({success: true, answer, intent, recommendations, needsClarification: Boolean(question), clarifyingQuestion: question, ...(advicePlan ? {advicePlan} : {})});
+  if (/\b(?:ggpay|gg pay)\b/.test(text)) {
+    const matches = catalog.filter((p) => /ggpay/i.test(p.id));
+    const related = matches.length === 1 ? ` Trong shop, chữ này nằm trong mã của ${matches[0].name}.` : "";
+    return reply(`Bạn đang hỏi chữ GGPay nhé.${related} Dữ liệu shop chưa giải thích chữ viết tắt này, nên mình chưa thể khẳng định nó có nghĩa gì hay suy ra quyền lợi từ tên đó. Nếu đây là điểm quyết định mua, cần shop xác nhận trước.`);
+  }
+  if (/\b(ban (?:co )?ngu|tra loi (?:nhu may|lap lai|qua tho)|khong hieu y|tu van chan)\b/.test(text)) {
+    return reply("Xin lỗi bạn, mình đã trả lời chưa đúng ý và lặp quá nhiều thông tin. Mình sẽ tập trung vào đúng điểm bạn cần làm rõ, không gửi lại cả danh sách gói.");
+  }
+  if (/\b(ban la ai|ban (?:la|co phai) ai hay|tra loi san|bot hay|nguoi hay)\b/.test(text)) {
+    return reply("Mình là trợ lý tự động của shop, dùng AI để tư vấn dựa trên dữ liệu sản phẩm và cuộc trò chuyện. Giá, bảo hành và điều kiện lấy từ thông tin shop; điều nào chưa xác nhận thì mình sẽ nói rõ. Mình không phải nhân viên đang chat trực tiếp.");
+  }
   if (monthlyBudget(input.question)) return reply(`Mình hiểu mức chi của bạn là ${money(parseBudget(input.question)!)} mỗi tháng. Giá trên shop là tổng tiền cho cả gói, chưa có thông tin trả góp theo tháng. Bạn muốn giới hạn số tiền trả ngay hay chấp nhận trả trước cho gói dài hạn?`, [], "Bạn muốn giới hạn tiền trả ngay hay chấp nhận trả trước cho gói dài hạn?");
   if (purchaseSupport(input.question) || (/hỗ trợ đơn đã mua/.test(previousAnswer) && /\b(van loi|van khong|chua duoc|ma don|gui o dau|lien he|ho tro)\b/.test(text))) {
     const matches = catalog.filter((p) => context.current.categories.includes(categoryOf(p) as Category));
     const product = mentionedProducts(input.question, catalog)[0] || context.productContext || (context.referenced.length === 1 ? context.referenced[0] : undefined) || (matches.length === 1 ? matches[0] : undefined);
-    const policy = product ? ` Với ${product.name}: ${product.policy || product.warranty || "shop chưa ghi rõ chính sách bảo hành"}.` : "";
+    const policy = product ? ` Với ${product.name}: ${warrantyTerms(product) || product.warranty || "shop chưa ghi rõ chính sách bảo hành"}.` : "";
     return reply(`Mình chuyển sang hỗ trợ đơn đã mua nhé.${policy} Bạn mở trang tra cứu đơn hoặc liên hệ kênh hỗ trợ trên trang sản phẩm, cung cấp mã đơn và mô tả lỗi. Mình chưa truy cập được đơn của bạn để xác nhận thanh toán hay tự đổi tài khoản; đừng gửi mật khẩu hoặc mã 2FA vào chat.`);
   }
   if (asksUpgradeValue(input.question) && context.referenced.length > 1) {
@@ -246,7 +276,8 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   if (/^(cam on|thanks|thank you|ok|oke|okay|duoc roi|cam on ban)( nhe| nha| shop)?$/.test(text) && !offerReply && !/xem thời hạn khác|thấp nhất trong nhóm này/.test(previousAnswer)) return reply("Không có gì nhé. Khi cần xem thêm giá, cách kích hoạt hay điều kiện của gói, bạn cứ hỏi mình.");
   if (/\b(ban la ai|ten ban la gi|ban ten gi)\b/.test(text)) return reply("Mình là trợ lý tư vấn của Shop Premium. Mình giúp bạn chọn gói theo việc cần làm và giải thích giá, cách dùng, bảo hành từ thông tin shop đang niêm yết.");
 
-  const unknown = text.match(unknownBrands)?.[0];
+  const mentionedBrand = text.match(unknownBrands)?.[0];
+  const unknown = mentionedBrand && !catalog.some((product) => normalize(`${product.name} ${product.category}`).split(" ").includes(mentionedBrand)) ? mentionedBrand : undefined;
   if (/\b(may pha ca phe|laptop|dien thoai iphone|quan ao|nau an|thoi tiet|bong da|ke chuyen|lam tho)\b/.test(text)) return reply("Câu này nằm ngoài các sản phẩm số shop đang bán. Mình có thể giúp bạn chọn gói phần mềm, giải trí hoặc giải thích điều kiện của sản phẩm trên web.");
   // An absent brand is not an invitation to silently substitute another one.
   if (unknown && !context.current.explicit.length && !(context.categories.length && /\b(dung voi|co dung|ho tro|bao hanh)\b/.test(text))) {
@@ -262,6 +293,10 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     return reply("Mình chưa rõ bạn muốn hỏi tiếp về gói vừa xem hay chuyển sang nhu cầu khác. Bạn nói thêm việc muốn làm hoặc điểm cần giải thích nhé?", [], "Bạn muốn hỏi tiếp về gói vừa xem hay chuyển sang nhu cầu khác?");
   }
   const comparing = comparisonPattern.test(text) && (context.categories.length > 0 || context.referenced.length > 0);
+  if (comparing && /\b(?:hai|2) goi (?:do|nay)\b/.test(text) && context.referenced.length > 2 && !context.current.explicit.length) {
+    const question = "Bạn muốn so sánh hai gói nào trong các gói vừa xem?";
+    return reply(`${question}\n${context.referenced.map((product) => `- ${product.name}: ${money(product.price)}.`).join("\n")}`, [], question);
+  }
   const profile = context.profile;
   const knownPurpose = specificPurpose(context.constraints);
   const exact = mentionedProducts(input.question, catalog);
@@ -274,7 +309,16 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     focus = context.referenced[index];
   }
   if (/\b(goi re(?! hon)|goi co ban)\b/.test(text) && context.referenced.length) focus = context.referenced.toSorted((a, b) => a.price - b.price)[0];
-  const categoryCatalog = catalog.filter((p) => context.categories.includes(categoryOf(p) as Category) && !context.excludedCategories.includes(categoryOf(p) as Category));
+  let categoryCatalog = catalog.filter((p) => context.categories.includes(categoryOf(p)) && !context.excludedCategories.includes(categoryOf(p)));
+  if (context.namedProductIds.length) categoryCatalog = categoryCatalog.filter((product) => context.namedProductIds.includes(product.id));
+  // Keep an explicitly requested plan across follow-ups, including when new
+  // products from the same brand have since been published.
+  if (context.categories.length === 1 && context.categories[0] === "chatgpt") {
+    const planTurn = context.activeTurns.findLast((turn) => /\bchat\s*gpt\b.*\b(?:plus|business)\b/.test(normalize(turn)));
+    const variant = planTurn && normalize(planTurn).match(/\b(plus|business)\b/g);
+    if (variant && new Set(variant).size === 1) categoryCatalog = categoryCatalog.filter((product) => normalize(product.name).includes(variant[0]));
+  }
+  if (focus && !categoryCatalog.some((product) => product.id === focus!.id)) focus = undefined;
   const budgetMention = parseBudget(input.question);
   const packagePrice = /\b(goi|ban|loai)\s*\d/.test(text) && budgetMention !== null ? categoryCatalog.filter((p) => p.price === budgetMention) : [];
   if (!focus && packagePrice.length === 1) focus = packagePrice[0];
@@ -299,7 +343,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
 
   const cheaper = /\b(re hon|re nhat|tiet kiem|dat qua|mac qua|bot tien)\b/.test(text);
   if (cheaper && context.referenced.length && !context.current.explicit.length) focus = context.referenced.toSorted((a, b) => b.price - a.price)[0];
-  const longerWarranty = warrantyRequest(input.question).searching || Boolean(offerReply)
+  const longerWarranty = warrantyChoice || warrantyRequest(input.question).searching || Boolean(offerReply)
     || (/^(?:con )?(?:goi nao )?(?:dai hon|lau hon)(?: nua)?(?: khong| k)?$/.test(text) && /bảo hành/i.test(previousAnswer));
   const preferenceReply = longerWarranty || /\bbao hanh (?:ca thang|tron goi|full)\b/.test(text) || /^(bao hanh|bao hanh tot|an tam|tiet kiem|dung thu|dung lau dai)( nhe| thoi)?$/.test(text);
   const factQuestion = (detailPattern.test(text) || (focus && /\bco\b.*\bkhong\b/.test(text))) && !preferenceReply && !comparing && !cheaper && !profile.objection && !/\b(tu van|tim goi|can cong cu|de xuat|uu tien|can bao hanh|muon bao hanh|nang goi|nang cap|dang tien|loi hon|co (?:app|goi|cong cu) nao)\b/.test(text);
@@ -320,7 +364,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     else if (/\b(gia(?! dinh)|bao nhieu tien)\b/.test(text)) answer = `${focus.name} đang niêm yết ${money(focus.price)} cho ${focus.duration || "gói hiện tại"}. ${focus.warranty || "Catalog chưa ghi rõ bảo hành."}`;
     else if (/\b(ton kho|con hang|het hang)\b/.test(text)) answer = `${focus.name}: ${focus.stockKnown !== false && Number.isFinite(focus.stock) ? `hiện còn ${focus.stock} trong kho` : "shop chưa xác nhận số lượng tồn kho"}.`;
     else if (/\b(thoi han|dung bao lau)\b/.test(text) && !/bao hanh/.test(text)) answer = `${focus.name} có thời hạn ${focus.duration || "chưa được niêm yết"}. Thông tin bảo hành riêng: ${focus.warranty || "chưa được niêm yết"}.`;
-    else if (/\bbao hanh\b/.test(text)) answer = `${focus.name}: thời hạn sử dụng ${focus.duration || "chưa niêm yết"}, còn bảo hành là ${focus.warranty || "chưa được shop ghi rõ"}. ${focus.policy || "Shop chưa công bố chi tiết phạm vi bảo hành; bạn nên xác nhận trước khi mua."}`;
+    else if (/\bbao hanh\b/.test(text)) answer = `${focus.name}: bảo hành ${focus.warranty?.replace(/^bảo hành\s*/i, "") || "chưa được shop ghi rõ"}. ${warrantyTerms(focus) || "Shop chưa công bố chi tiết phạm vi bảo hành; bạn nên xác nhận trước khi mua."} Thời hạn sử dụng riêng là ${focus.duration || "chưa niêm yết"}.`;
     else if ((/\bapi\b/.test(text) && !productLines(focus).some((line) => /\bapi\b/.test(normalize(line)))) || (/\d+ nguoi|bao nhieu nguoi/.test(text) && !productLines(focus).some((line) => /\d+ (nguoi|thanh vien)/.test(normalize(line))))) answer = `Catalog của ${focus.name} chưa xác nhận chi tiết bạn hỏi. Mình chưa thể cam kết API hoặc số người dùng đồng thời nếu gói không ghi rõ. ${focus.description}`;
     else if (lines.length) answer = `${focus.name}: ${lines.join("\n")}`;
     else answer = `Thông tin hiện có về ${focus.name} chưa xác nhận chi tiết bạn hỏi. ${focus.description} Mình chưa thể cam kết thêm; bạn nên kiểm tra với shop trước khi mua.`;
@@ -331,6 +375,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   }
 
   let candidates = categoryCatalog;
+  if (comparing && !context.current.explicit.length && context.referenced.length >= 2) candidates = candidates.filter((p) => context.referenced.some((previous) => previous.id === p.id));
   if (focus && (exact.length === 1 || selectedReply) && !comparing && !cheaper && !longerWarranty) candidates = [focus];
   const problems = candidates.map((p) => eligibilityProblem(p, context.constraints)).filter(Boolean);
   candidates = candidates.filter((p) => !eligibilityProblem(p, context.constraints));
@@ -360,7 +405,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     const improved = previous ? warrantyMonths(best) > warrantyMonths(previous) : false;
     let answer = `${improved ? "Có" : "Trong ngân sách hiện tại"}, ${best.name} có ${best.warranty?.toLocaleLowerCase("vi") || "thông tin bảo hành chưa rõ"}, giá ${money(best.price)}${context.budgetMax !== null ? `, vẫn nằm trong mức ${money(context.budgetMax)}` : ""}.`;
     if (previous && previous.id !== best.id) answer += ` Gói vừa xem là ${previous.warranty?.toLocaleLowerCase("vi") || "chưa ghi rõ bảo hành"}; đây là hai phạm vi hỗ trợ khác nhau.`;
-    if (best.policy) answer += `\n${best.policy}`;
+    if (caveat(best)) answer += `\n${caveat(best)}`;
     const next = !profile.declinedUpgrade && settings.allowUpsell ? warrantyMatches.filter((p) => context.budgetMax !== null && p.price > context.budgetMax && warrantyMonths(p) > warrantyMonths(best))
       .sort((a, b) => a.price - b.price)[0]
       : undefined;
@@ -396,12 +441,16 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     return reply("Mình có thể tư vấn nhóm AI cho học tập, viết nội dung hoặc công việc. Bạn đang cần dùng chủ yếu cho việc gì? Sau đó mình sẽ lọc theo ngân sách của bạn.", [], "Bạn muốn dùng AI chủ yếu cho việc gì?");
   }
   if (context.categories.length > 1 && !comparing && !context.current.explicit.length && context.budgetMax === null && !context.flexibleBudget && context.durationMonths === null && knownPurpose) {
-    return reply(`Mình ghi nhận bạn cần AI cho ${knownPurpose}. Bước tiếp theo là lọc theo mức chi để tránh đưa quá nhiều gói: bạn dự kiến chi tối đa bao nhiêu cho cả gói?`, [], "Bạn dự kiến chi tối đa bao nhiêu cho cả gói?");
+    const question = "Bạn dự kiến chi tối đa bao nhiêu cho cả gói?";
+    return reply(`Mình ghi nhận bạn cần AI cho ${knownPurpose}. Bước tiếp theo là lọc theo mức chi để tránh đưa quá nhiều gói: bạn dự kiến chi tối đa bao nhiêu cho cả gói?`, [], question,
+      {stage: "recommend", priority: profile.priority, atomic: true, facts: {primary: knownPurpose}, requiredFacts: ["primary"], question});
   }
   const listing = /\b(co nhung|cac goi|nhung goi|danh sach|gia bao nhieu|bao nhieu tien)\b/.test(text);
   const prioritizesWarranty = profile.priority === "reliability";
   const economical = cheaper || profile.priority === "saving" || profile.priority === "trial" || profile.declinedUpgrade;
-  const result = recommendFromCatalog(eligible, context.categories.join(" "), economical ? {...settings, strategy: "customer_fit", stockPreference: "neutral", allowUpsell: false} : settings, economics,
+  const minimumPrice = Math.min(...eligible.map((product) => product.price));
+  const rankingCandidates = economical && !comparing && !listing ? eligible.filter((product) => product.price === minimumPrice) : eligible;
+  const result = recommendFromCatalog(rankingCandidates, `${context.categories.join(" ")} ${context.purpose} ${context.constraints}`, economical ? {...settings, strategy: "customer_fit", stockPreference: "neutral", allowUpsell: false} : settings, economics,
     {trustedCandidates: true, includeAllCandidates: comparing || listing || context.categories.length > 1 || (profile.upgradeRequested && settings.allowUpsell && !profile.declinedUpgrade), budgetMax: context.budgetMax, durationMonths: context.durationMonths});
   let selected = result.recommendations;
   if (flexibleBase && settings.maxRecommendations > 1 && selected[0] && upgradeValue(flexibleBase, selected[0].product) && !selected.some((item) => item.product.id === flexibleBase.id)) {
@@ -429,7 +478,8 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     const upgrade = selected.filter((item) => upgradeValue(cheapest.product, item.product)).at(-1);
     if (upgrade) selected = [upgrade, cheapest];
   } else if (!comparing && !listing && profile.priority === "balanced") {
-    selected = [cheapest, ...selected.filter((item) => item !== cheapest)].slice(0, Math.min(2, settings.maxRecommendations));
+    const first = selected[0];
+    selected = [first, ...(first !== cheapest ? [cheapest] : selected.slice(1))].slice(0, Math.min(2, settings.maxRecommendations));
   }
   // An upgrade must have a concrete public benefit over the displayed base.
   const base = selected.toSorted((a, b) => a.product.price - b.product.price)[0].product;
@@ -442,7 +492,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   });
   const facts: Record<string, string> = {};
   const continuing = context.referenced.some((p) => p.id === primary.id) && !context.current.categories.length;
-  facts.primary = `${primary.name}: ${money(primary.price)} cho ${primary.duration || "thời hạn chưa niêm yết"}.${normalize(primary.name).includes(normalize(primary.warranty || "")) && primary.warranty ? "" : ` ${primary.warranty || "Shop chưa ghi rõ bảo hành"}.`}`;
+  facts.primary = `${primary.name}: ${money(primary.price)} cho ${primary.duration || "thời hạn chưa niêm yết"}.${normalize(primary.name).includes(normalize(primary.warranty || "")) && primary.warranty ? "" : ` Bảo hành: ${primary.warranty?.replace(/^bảo hành\s*/i, "") || "chưa công bố"}.`}`;
   facts.reason = selectedReply ? "Mình giữ đúng gói bạn vừa chọn. Bạn kiểm tra giá và điều kiện của gói trước khi đặt nhé." : buyingReason(primary, profile);
   if (profile.objection === "trust") facts.reason = "Mình hiểu vì sao bạn muốn kiểm tra kỹ trước khi mua. Mình không thể bảo đảm uy tín bằng lời hứa; điều có thể đối chiếu là cách giao hàng, điều kiện sử dụng và chính sách bảo hành đang niêm yết.";
   if (profile.objection === "setup") facts.reason = `Điểm cần kiểm tra trước khi mua là cách nhận và kích hoạt: ${primary.description}`;
@@ -451,9 +501,8 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   if (cheaper && former) facts.downside = `Bạn giảm được ${money(former.price - primary.price)} tiền trả trước so với gói vừa xem, đổi lại là ${primary.warranty?.toLocaleLowerCase("vi") || "chưa ghi rõ bảo hành"}.`;
   if (!continuing && !profile.objection && ["canva", "netflix", "gemini", "tools"].includes(categoryOf(primary))) facts.delivery = primary.description;
   for (const [index, item] of selected.slice(1).entries()) {
-    const value = upgradeValue(base, item.product);
     facts[`option${index}`] = `${item.product.name}: ${money(item.product.price)}.${comparing ? ` Thời hạn ${item.product.duration || "chưa niêm yết"}; ${item.product.warranty || "chưa ghi rõ bảo hành"}.` : ""}`;
-    if (!value && categoryOf(item.product) !== categoryOf(primary)) facts[`difference${index}`] = item.product.description;
+    if (!sameProductFamily(primary, item.product)) facts[`difference${index}`] = item.product.description;
   }
   for (const item of selected) {
     const value = upgradeValue(base, item.product);
@@ -465,6 +514,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   const missing = context.categories.filter((category) => !selected.some((item) => categoryOf(item.product) === category));
   if (comparing && missing.length) facts.unavailable = `Nhóm ${missing.join(", ")} chưa có gói đáp ứng đủ ngân sách, thời hạn và tồn kho nên mình không đưa vào đề xuất.`;
   const detailed = comparing || listing || /\b(chi tiet|phan tich ky|giai thich ky|day du)\b/.test(text);
+  if (!profile.objection && !profile.declinedUpgrade && !selectedReply && profile.priority === "balanced") delete facts.reason;
   if (!detailed) {
     // Shorten the shared plan, so AI wording and timeout fallback keep the
     // same concise content without dropping any selected product's policy.
@@ -472,7 +522,7 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     if (profile.priority === "trial") facts.reason = "Bạn đang dùng thử nên chưa cần mua dài hạn; mình ưu tiên mức trả trước thấp.";
     delete facts.delivery;
     for (const [index, item] of selected.slice(1).entries()) {
-      delete facts[`difference${index}`];
+      if (sameProductFamily(primary, item.product)) delete facts[`difference${index}`];
       facts[`option${index}`] = `${item.product.name}: ${money(item.product.price)}, dùng ${item.product.duration || "thời hạn chưa niêm yết"}${item.product.warranty && !normalize(item.product.name).includes(normalize(item.product.warranty)) ? `; ${item.product.warranty.toLocaleLowerCase("vi")}` : ""}.`;
     }
     const value = selected.map((item) => upgradeValue(base, item.product)).find(Boolean);
@@ -495,5 +545,32 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     priority: profile.priority, facts,
     requiredFacts: Object.keys(facts).filter((key) => key !== "reason" && key !== "delivery"), question,
   };
+  if (comparing && selected.length === 2 && !sameProductFamily(selected[0].product, selected[1].product)) {
+    const comparison = compareProductPlans([selected[0].product, selected[1].product], profile.priority, context.history.filter((entry) => entry.role === "assistant").slice(-2).map((entry) => entry.content));
+    // Keep notices about requested families that could not be offered.
+    if (facts.unavailable) {
+      comparison.plan.facts.unavailable = facts.unavailable;
+      comparison.plan.requiredFacts.push("unavailable");
+      comparison.answer += `\n\n${facts.unavailable}`;
+    }
+    return reply(comparison.answer, recommendations, "", comparison.plan);
+  }
+  // A follow-up comparison should explain the difference, not repeat the pitch.
+  if (comparing && !context.current.explicit.length && context.referenced.length > 1 && selected.length > 1) {
+    const ordered = selected.map((item) => item.product).toSorted((a, b) => a.price - b.price);
+    const value = upgradeValue(ordered[0], ordered[1]);
+    if (ordered.length === 2 && value?.kind === "warranty") {
+      const briefFacts: Record<string, string> = {
+        primary: `${ordered[0].name}: ${money(ordered[0].price)}, ${ordered[0].warranty?.toLocaleLowerCase("vi")}.`,
+        option0: `${ordered[1].name}: ${money(ordered[1].price)}, ${ordered[1].warranty?.toLocaleLowerCase("vi")}.`,
+        upgrade: `${value.explanation} Không có dữ kiện cho thấy AI mạnh hơn ở gói đắt hơn.`,
+      };
+      const shown = context.history.filter((entry) => entry.role === "assistant").slice(-2).map((entry) => entry.content).join("\n");
+      // Keep exclusions until they have actually been shown in the conversation.
+      ordered.forEach((product, index) => { if (product.policy && !shown.includes(product.policy)) briefFacts[`condition${index}`] = product.policy; });
+      const briefPlan: AdvicePlan = {...advicePlan, facts: briefFacts, requiredFacts: Object.keys(briefFacts), question: ""};
+      return reply(renderAdvicePlan(briefPlan), recommendations, "", briefPlan);
+    }
+  }
   return reply(renderAdvicePlan(advicePlan), recommendations, "", advicePlan);
 }

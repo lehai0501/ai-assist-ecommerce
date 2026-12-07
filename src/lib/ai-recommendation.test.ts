@@ -26,6 +26,34 @@ function settings(overrides: Partial<AdvisorSettings>): AdvisorSettings {
 }
 
 describe("AI advisor ranking", () => {
+  it.each(["balanced", "profit"] as const)("puts fit before profit and inventory in %s mode", (strategy) => {
+    const result = recommendFromCatalog([
+      product("fit", 120_000, 2, {description: "Trợ lý AI viết nội dung, phân tích PDF"}),
+      product("margin", 100_000, 1000),
+    ], "ChatGPT phân tích PDF dưới 200k", settings({strategy, stockPreference: "high_stock", maxUpsellPercent: 100}), {
+      fit: {cost: 119_000, fees: 0}, margin: {cost: 1000, fees: 0},
+    });
+    expect(result.recommendations[0].product.id).toBe("fit");
+    expect(result.recommendations.some((item) => item.product.id === "margin")).toBe(true);
+  });
+  it("does not replace the best match with the cheapest when only one slot is available", () => {
+    const result = recommendFromCatalog([
+      product("cheap", 100_000), product("fit", 120_000, 10, {description: "Phân tích PDF"}),
+    ], "ChatGPT phân tích PDF", settings({maxRecommendations: 1}));
+    expect(result.recommendations.map((item) => item.product.id)).toEqual(["fit"]);
+  });
+  it("does not let a weaker cheap match impose an upsell ceiling on the requested product", () => {
+    const result = recommendFromCatalog([product("cheap", 50000), product("fit", 150000, 10, {description: "Phân tích PDF"})], "ChatGPT phân tích PDF dưới 200k", settings({maxUpsellPercent: 20}));
+    expect(result.recommendations[0].product.id).toBe("fit");
+  });
+  it.each([{cost: -1, fees: 0}, {cost: 1, fees: -1}, {cost: NaN, fees: 0}])("does not rank by invalid costs: %j", (invalid) => {
+    const result = recommendFromCatalog([product("base", 100_000), product("other", 120_000)], "ChatGPT", settings({strategy: "profit"}), {base: {cost: 90_000, fees: 0}, other: invalid});
+    expect(result.usedProfitData).toBe(false);
+  });
+  it("does not guess realized margin when promotions have not been resolved", () => {
+    const result = recommendFromCatalog([product("base", 100_000), product("promo", 120_000, 10, {promotions: [{discount: 90000}]})], "ChatGPT", settings({strategy: "profit"}), {base: {cost: 90000, fees: 0}, promo: {cost: 1000, fees: 0}});
+    expect(result.usedProfitData).toBe(false);
+  });
   it("does not assume a more expensive product is more profitable", () => {
     const result = recommendFromCatalog(
       [product("base", 100_000), product("expensive", 150_000)],
@@ -39,7 +67,7 @@ describe("AI advisor ranking", () => {
 
   it("can prioritize a profitable upgrade while preserving the base comparison", () => {
     const result = recommendFromCatalog(
-      [product("base", 100_000), product("upgrade", 150_000, 20, {warranty: "Bảo hành 30 ngày"})],
+      [product("base", 100_000, 10, {name: "ChatGPT Plus"}), product("upgrade", 150_000, 20, {name: "ChatGPT Plus", warranty: "Bảo hành 30 ngày"})],
       "cần ChatGPT dưới 200k",
       settings({strategy: "profit"}),
       {base: {cost: 80_000, fees: 5_000}, upgrade: {cost: 40_000, fees: 5_000}},

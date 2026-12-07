@@ -20,6 +20,12 @@ const product: Product = {
 };
 
 describe("Content Studio locked facts", () => {
+  it("accepts thousands separators in real inventory without mistaking devices for stock", () => {
+    for (const stock of ["1245", "1.245", "1,245"]) {
+      expect(validateGeneratedDraftFacts({...product, stock: 1245}, {details: `Tồn kho: ${stock} slot. Còn 2 thiết bị đang dùng.`}).passed).toBe(true);
+    }
+    expect(validateGeneratedDraftFacts({...product, stock: 1245}, {details: "Còn 1.246 slot."}).changedKeys).toContain("stock");
+  });
   it("keeps catalog facts and accepts a grounded draft", () => {
     const result = createContentDraft(product, {channel: "facebook", tone: "tre-trung", length: "ngan", keywords: "TikTok, creator"});
     expect(result.lockedFacts).toEqual({name: product.name, price: product.price, duration: product.duration, warranty: product.warranty, availability: "Còn hàng", stock: product.stock});

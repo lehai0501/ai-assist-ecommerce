@@ -37,8 +37,9 @@ AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_CHAT_MODEL=cx/gpt-5.6-luna
+# Applies only to explicit fast mode
 AI_CHAT_TIMEOUT_MS=2500
-AI_CHAT_STYLE=fast
+AI_CHAT_STYLE=natural
 AI_ROUTER_FALLBACK_TO_MOCK=true
 ADMIN_COOKIE_SECURE=false
 ```
@@ -47,7 +48,7 @@ ADMIN_COOKIE_SECURE=false
 
 `AI_ROUTER_WIRE_API=responses` khop voi cau hinh Codex/9router trong `config.toml` (`wire_api = "responses"`). Neu mot ban 9router chi expose Chat Completions, dat `AI_ROUTER_WIRE_API=chat_completions`. Co the dung alias `NINE_ROUTER_BASE_URL` va `NINE_ROUTER_MODEL`, nhung nen giu bien `AI_ROUTER_*` trong project de de theo doi.
 
-Chatbot mac dinh `AI_CHAT_STYLE=fast`, tra catalog ngay khi hieu nhu cau. Model `AI_CHAT_MODEL` chi phan loai cau chua ro voi tran 2500ms. Neu chon `natural`, writer chi doi toi da 800ms. Sau hai loi/timeout, tam ngung goi AI 30 giay; toi da hai model request chat dong thoi moi process. Cap nhat `.env.local` va restart server de ap dung. Content Studio giu `AI_ROUTER_MODEL=cx/gpt-reserve` va timeout rieng. `answerStyle: ai` la loi AI hop le, `local` la loi backend. Chay `npm run test:advisor:live` de do thoi gian HTTP va kiem tra hoi thoai. Bien cu `AI_ROUTER_GENERATE_ANSWER` khong con duoc su dung.
+Chatbot mac dinh AI_CHAT_STYLE=natural: doi AI can nhac du nhu cau va so sanh goi, reasoning medium, khong timeout tu dong. Loi AI tra 503 de thu lai, khong tra cau mau thay the. Fast la che do demo tuy chon voi deadline toi da 2500ms. Thay doi AI_CHAT_TIMEOUT_MS khong cat ngan che do natural. Tao san pham moi van tim web truoc, viet mot lan va doi ket qua AI hop le. Khong thay doi model Content Studio.
 
 Khi mo website bang domain HTTPS qua tunnel, co the dat `ADMIN_COOKIE_SECURE=true`. Khi demo bang `http://127.0.0.1:4173`, giu `false` de cookie dang nhap hoat dong tren local.
 
@@ -104,7 +105,7 @@ Tren Windows, co the nhap dup file `START_DEMO.cmd` o thu muc goc. File se tu do
 
 Khi 9router het quota, token sai, timeout hoac khong chay:
 
-- `AI_ROUTER_FALLBACK_TO_MOCK=true` cho phep chatbot va Content Studio dung logic local.
+- `AI_ROUTER_FALLBACK_TO_MOCK=true` cho phep chatbot fast va Content Studio cho san pham hien co dung logic local; chatbot natural khong dung fallback. Luong tao san pham moi trong che do router khong dung co nay: doi bai AI hop le hoac bao loi, khong tu thay bang mau.
 - Khach van nhan duoc recommendation grounded tu catalog.
 - Admin van tao duoc draft offline.
 - Khong dung fallback de che loi trong luc kiem thu; xem `provider` va log server de biet mode nao dang chay.

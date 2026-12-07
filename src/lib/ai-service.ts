@@ -1,6 +1,7 @@
 import "server-only";
 
-import {ADVISOR_CATEGORIES, advise, conversationContext, validateHistory, type AdvisorHint, type ChatRequest} from "./advisor-conversation";
+import {advise, conversationContext, validateHistory, type AdvisorHint, type ChatRequest} from "./advisor-conversation";
+import {normalize} from "./advisor-language";
 import {getAdvisorSettings, getLocalProductEconomics} from "./advisor-settings";
 import {aiBackendMode, aiServicePath, getAiRuntimeStatus} from "./ai-service-runtime";
 import {parseRouterJson, routerChat} from "./ai-router";
@@ -9,10 +10,11 @@ import {coreFetch} from "./core-api";
 import {createContentDraft, validateGeneratedDraftFacts, type ContentOptions} from "./content-studio";
 import {getProducts} from "./store-service";
 import type {Product} from "./types";
-import {ADVISOR_WRITER_PROMPT, validateWrittenAdvice} from "./advisor-writer";
+import {ADVISOR_WRITER_PROMPT, conversationalPlan, validateWrittenAdvice} from "./advisor-writer";
 import {chatRuntimePolicy, needsSemanticHelp, requestsDetailedWording, withinChatDeadline} from "./advisor-response-policy";
 import {ADVISOR_INTENT_PROMPT} from "./advisor-training";
 import {advisorRouterHealth} from "./advisor-router-health";
+import type {ReportAdvisorProgress} from "./advisor-progress";
 
 export type {ChatHistoryEntry, ChatRequest} from "./advisor-conversation";
 
@@ -28,18 +30,19 @@ function publicChat(result: ReturnType<typeof advise>) {
 
 async function extractAdvisorHint(input: ChatRequest, products: Product[], signal: AbortSignal): Promise<AdvisorHint> {
   const context = conversationContext(input, products);
+  const allowedCategories = [...new Set(products.map((product) => normalize(product.category)).filter((category) => category && category !== "demo"))];
   const response = await routerChat([
     {role: "system", content: ADVISOR_INTENT_PROMPT},
     {role: "user", content: JSON.stringify({question: input.question, history: validateHistory(input.history).slice(-12), confirmedContext: {
       purpose: context.purpose, categories: context.categories, excludedCategories: context.excludedCategories,
       budgetMax: context.budgetMax, flexibleBudget: context.flexibleBudget, durationMonths: context.durationMonths,
       minimumWarrantyMonths: context.minimumWarranty, profile: context.profile, constraints: context.constraints.trim().slice(-1800),
-    }, allowedCategories: ADVISOR_CATEGORIES,
+    }, allowedCategories,
       catalog: products.filter((p) => p.category.toLowerCase() !== "demo").map((p) => ({id: p.id, category: p.category, name: p.name, description: p.description}))})},
-  ], {json: true, temperature: 0, maxTokens: 250, ...chatRuntimePolicy(), signal, reasoningEffort: "low"});
+  ], {json: true, temperature: 0, maxTokens: 1200, ...chatRuntimePolicy(), signal, reasoningEffort: chatRuntimePolicy().natural ? "medium" : "low"});
   const parsed = parseRouterJson<{categories?: unknown; evidence?: unknown; priority?: unknown; objection?: unknown; preferenceEvidence?: unknown}>(response.content);
   if (!parsed || !Array.isArray(parsed.categories) || typeof parsed.evidence !== "string" || parsed.evidence.trim().length < 3 || !input.question.toLowerCase().includes(parsed.evidence.toLowerCase())) return {};
-  const hint: AdvisorHint = {categories: parsed.categories.filter((category): category is typeof ADVISOR_CATEGORIES[number] => typeof category === "string" && ADVISOR_CATEGORIES.includes(category as typeof ADVISOR_CATEGORIES[number])).slice(0, 3)};
+  const hint: AdvisorHint = {categories: parsed.categories.filter((category): category is string => typeof category === "string" && allowedCategories.includes(category)).slice(0, 3)};
   if (typeof parsed.preferenceEvidence === "string" && parsed.preferenceEvidence.trim().length >= 3 && context.constraints.toLowerCase().includes(parsed.preferenceEvidence.toLowerCase())) {
     if (["balanced", "saving", "trial", "reliability", "long_term"].includes(String(parsed.priority))) hint.priority = parsed.priority as AdvisorHint["priority"];
     if (["price", "trust", "setup"].includes(String(parsed.objection))) hint.objection = parsed.objection as AdvisorHint["objection"];
@@ -47,52 +50,62 @@ async function extractAdvisorHint(input: ChatRequest, products: Product[], signa
   return hint;
 }
 
-export async function generateChatResponse(input: ChatRequest) {
+export async function generateChatResponse(input: ChatRequest, requestSignal?: AbortSignal, report: ReportAdvisorProgress = () => undefined) {
   const startedAt = Date.now();
+  requestSignal?.throwIfAborted();
+  report({stage: "context", message: "Đang đọc câu hỏi và ngữ cảnh hội thoại để hiểu nhu cầu của bạn."});
   if (isOutOfScopeQuestion(input.question)) {
     return {success: true, answer: OUT_OF_SCOPE_ANSWER, intent: {purpose: input.question, budgetMax: null, durationMonths: null}, recommendations: [], needsClarification: false, clarifyingQuestion: "", outOfScope: true, provider: "guardrail" as const};
   }
   if (aiBackendMode === "remote") return coreFetch<ReturnType<typeof advise>>(aiServicePath("chat"), {method: "POST", body: JSON.stringify({...input, history: validateHistory(input.history)})});
   const [settings, catalog] = await Promise.all([getAdvisorSettings(), getProducts("vi")]);
+  requestSignal?.throwIfAborted();
+  report({stage: "selection", message: "Đang đối chiếu nhu cầu với giá, quyền lợi, bảo hành và tình trạng các gói trong shop."});
   const customerContext = conversationContext(input, catalog.products);
-  const local = advise(input, catalog.products, settings, getLocalProductEconomics());
+  let local = advise(input, catalog.products, settings, getLocalProductEconomics());
   if (aiBackendMode === "mock") return {...publicChat(local), provider: "mock" as const};
   const policy = chatRuntimePolicy();
   const semantic = needsSemanticHelp(local, input.question);
-  const write = !semantic && (policy.natural || requestsDetailedWording(input.question));
+  const social = /^(xin chao|chao|hello|hi|cam on|thanks)( ban| shop| nhe)?$/.test(normalize(input.question));
+  const write = !social && (policy.natural || (!semantic && Boolean(local.advicePlan) && requestsDetailedWording(input.question)));
   if (!semantic && !write) return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const};
   const release = advisorRouterHealth.acquire();
   if (!release) {
-    if (!routerFallbackEnabled()) throw new Error("AI_CHAT_CIRCUIT_OPEN");
+    if (policy.natural || !routerFallbackEnabled()) throw new Error("AI_CHAT_CIRCUIT_OPEN");
     return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const, fallbackReason: "AI_CHAT_CIRCUIT_OPEN"};
   }
   try {
     const result = await withinChatDeadline(async (signal) => {
       if (semantic) {
+        report({stage: "selection", message: "AI đang làm rõ nhu cầu từ hội thoại để chọn nhóm sản phẩm phù hợp."});
         const hint = await extractAdvisorHint(input, catalog.products, signal);
-        // Once the need is understood, respond immediately; never queue a
-        // second model request just to rewrite the recommendation.
         const grounded = advise(input, catalog.products, settings, getLocalProductEconomics(), hint);
-        return {...publicChat(grounded), provider: "router" as const, answerStyle: "local" as const};
+        if (!policy.natural) return {...publicChat(grounded), provider: "router" as const, answerStyle: "local" as const};
+        local = grounded;
       }
-      const advicePlan = local.advicePlan || {stage: "recommend", priority: "balanced", facts: {primary: local.answer}, requiredFacts: ["primary"], question: ""};
+      const advicePlan = conversationalPlan(local.advicePlan || {stage: "recommend", priority: "balanced", facts: {primary: local.answer}, requiredFacts: ["primary"], question: ""},
+        local.advicePlan ? local.recommendations.flatMap((r) => catalog.products.filter((p) => p.id === r.productId)) : [],
+        validateHistory(input.history).filter((entry) => entry.role === "assistant").slice(-2).map((entry) => entry.content));
+      report({stage: "writing", message: "AI đang soạn lời tư vấn theo câu hỏi và các gói phù hợp, giải thích khác biệt và điều kiện cần lưu ý."});
       const writing = await routerChat([
         {role: "system", content: ADVISOR_WRITER_PROMPT},
-        // Catalog facts and resolved references are already in the plan. Keep
-        // customer context without resending long, repeated assistant catalogs.
-        {role: "user", content: JSON.stringify({question: input.question, history: validateHistory(input.history).filter((entry) => entry.role === "user").slice(-8), customerProfile: {
+        // Include both sides of recent turns so AI understands short replies
+        // and the choices the customer has already seen.
+        {role: "user", content: JSON.stringify({question: input.question, history: validateHistory(input.history).slice(-12), customerProfile: {
           priority: customerContext.profile.priority, objection: customerContext.profile.objection, declinedUpgrade: customerContext.profile.declinedUpgrade,
           purpose: customerContext.purpose, constraints: customerContext.constraints.trim().slice(-1200),
-        }, confirmedPriority: advicePlan.priority, intent: local.intent, stage: advicePlan.stage, facts: advicePlan.facts, requiredFacts: advicePlan.requiredFacts, suggestedQuestion: advicePlan.question})},
-      ], {json: true, temperature: 0.35, maxTokens: 300, model: policy.model, timeoutMs: policy.timeoutMs, signal, reasoningEffort: "low"});
+        }, atomic: advicePlan.atomic || false, confirmedPriority: advicePlan.priority, intent: local.intent, stage: advicePlan.stage, facts: advicePlan.facts, requiredFacts: advicePlan.requiredFacts, suggestedQuestion: advicePlan.question})},
+      ], {json: true, temperature: 0.25, maxTokens: 2400, model: policy.model, timeoutMs: policy.timeoutMs, signal, reasoningEffort: policy.natural ? "medium" : "low"});
+      report({stage: "validation", message: "Đã nhận câu trả lời từ AI. Đang kiểm tra giá, thời hạn, bảo hành và các dữ kiện sản phẩm trước khi gửi."});
       const answer = validateWrittenAdvice(parseRouterJson(writing.content), advicePlan);
-      return {...publicChat(local), ...(answer ? {answer} : {}), provider: "router" as const, answerStyle: answer ? "ai" as const : "local" as const};
-    }, Math.max(1, Math.min(policy.timeoutMs, semantic ? 2500 : 800, 2500 - (Date.now() - startedAt))));
-    release(true);
+      if (!answer && (policy.natural || !routerFallbackEnabled())) throw new Error("AI_CHAT_INVALID_RESPONSE");
+      return {...publicChat(local), ...(answer ? {answer} : {fallbackReason: "AI_CHAT_INVALID_RESPONSE"}), provider: answer ? "router" as const : "catalog" as const, answerStyle: answer ? "ai" as const : "local" as const};
+    }, policy.timeoutMs === null ? null : Math.max(1, policy.timeoutMs - (Date.now() - startedAt)), requestSignal);
+    release(!("fallbackReason" in result));
     return result;
   } catch (error) {
-    release(false);
-    if (!routerFallbackEnabled()) throw error;
+    release(requestSignal?.aborted ? null : false);
+    if (policy.natural || !routerFallbackEnabled()) throw error;
     return {...publicChat(local), provider: "catalog" as const, answerStyle: "local" as const, fallbackReason: error instanceof Error && error.message === "AI_CHAT_DEADLINE" ? "AI_CHAT_DEADLINE" : "AI_ROUTER_UNAVAILABLE"};
   }
 }
@@ -109,7 +122,7 @@ export async function generateContentResponse(product: Product, options: Content
         },
         {
           role: "user",
-          content: JSON.stringify({product: {id: product.id, name: product.name, price: product.price, currency: product.currency, description: product.description, details: product.details, policy: product.policy, duration: product.duration, warranty: product.warranty, availability: product.availability, stock: product.stock}, options}),
+          content: JSON.stringify({product: {id: product.id, name: product.name, price: product.price, currency: product.currency, description: product.description, details: product.details, policy: product.policy, warrantyPolicy: product.warrantyPolicy, duration: product.duration, warranty: product.warranty, availability: product.availability, stock: product.stock}, options}),
         },
       ], {temperature: 0.4, maxTokens: 1200});
       const generated = parseRouterJson<Record<string, unknown>>(response.content);

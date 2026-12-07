@@ -16,6 +16,30 @@ function talk(...questions: string[]) {
 }
 
 describe("natural follow-up decisions", () => {
+  it("treats the customer's short warranty choice as a preference, not a Gemini fact question", () => {
+    const response = talk("Mình cần AI học tập dưới 200k", "cần thời gian bảo hành")[1];
+    expect(response.recommendations[0].productId).toBe("gptapbh30d_ggpay");
+    expect(response.answer).not.toMatch(/^Link Google/);
+  });
+  it("briefly explains a follow-up comparison without repeating already shown exclusions", () => {
+    const [listing, comparison] = talk("tư vấn thêm về Chatgpt xem có những gói nào", "hai gói đó khác gì nhau");
+    expect(comparison.answer).toContain("55.000đ");
+    expect(comparison.answer).toContain("30 ngày");
+    expect(comparison.answer.length).toBeLessThan(listing.answer.length);
+    expect(comparison.answer).not.toContain("Không bảo hành Codex");
+  });
+  it("answers the abbreviation honestly instead of replying with an unrelated clarification", () => {
+    const result = talk("ChatGPT có những gói nào", "ggpay là gì")[1];
+    expect(result.answer).toContain("chưa giải thích");
+    expect(result.answer).not.toContain("Google Pay");
+    expect(result.needsClarification).toBe(false);
+  });
+  it("acknowledges frustration and explains that it is an automated assistant", () => {
+    const results = talk("bạn có ngu k", "bạn là AI hay trả lời sẵn");
+    expect(results[0].answer).toContain("Xin lỗi");
+    expect(results[1].answer).toContain("trợ lý tự động");
+    expect(results.every((r) => !r.needsClarification && r.recommendations.length === 0)).toBe(true);
+  });
   it("replays the customer's study-budget conversation and searches for longer warranty", () => {
     const results = talk("chào bạn, mình cần mua AI", "mình dùng học tập, tầm 150k", "có bảo hành dài hơn k", "cái nào bảo hành dài hơn không");
     expect(results[2].recommendations.map((r) => r.productId)).toEqual(["gptapbh1d"]);

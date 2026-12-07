@@ -18,6 +18,8 @@ import {LOCALES, type Banner, type Locale, type Order, type Product} from "@/lib
 import type {Copy as StoreCopy} from "@/lib/i18n";
 import {deliveryText} from "@/lib/delivery-display";
 import {paymentQrSource} from "@/lib/payment-display";
+import {AdvisorProgressView} from "@/components/advisor-progress";
+import {readAdvisorStream, type AdvisorRun} from "@/lib/advisor-progress";
 
 const SUPPORT_URL = "https://t.me/arjso1612";
 const CART_KEY = "shop-premium-store-cart";
@@ -467,7 +469,7 @@ export function Storefront({mode = "home", productId, orderCode, initialQuery = 
 
 type AiRecommendation = {productId: string; name: string; price: number; duration?: string; warranty?: string; reason?: string; recommendationType?: "base" | "primary" | "upgrade"};
 type AiQuickPrompt = {label: string; question: string};
-type AiMessage = {role: "assistant" | "user"; text: string; recommendations?: AiRecommendation[]; retryQuestion?: string; quickPrompts?: AiQuickPrompt[]};
+type AiMessage = {role: "assistant" | "user"; text: string; recommendations?: AiRecommendation[]; retryQuestion?: string; quickPrompts?: AiQuickPrompt[]; run?: AdvisorRun};
 
 function AskAiWidget({locale, product}: {locale: Locale; product: Product | null}) {
   const [open, setOpen] = useState(false);
@@ -475,6 +477,9 @@ function AskAiWidget({locale, product}: {locale: Locale; product: Product | null
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
+  const chatController = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<AdvisorRun | null>(null);
+  useEffect(() => () => chatController.current?.abort(), []);
   const labels = locale === "vi"
     ? {title: "Hỏi AI", assistant: "Trợ lý chọn sản phẩm", intro: "Xin chào! Bạn đang cần tìm sản phẩm cho lĩnh vực nào? Mình sẽ hỏi thêm ngân sách và thời hạn để tư vấn đúng hơn.", quickPrompts: [{label: "Thiết kế", question: "Mình cần công cụ thiết kế, tư vấn giúp mình."}, {label: "AI & nội dung", question: "Mình cần công cụ AI để viết nội dung, tư vấn giúp mình."}, {label: "Code", question: "Mình cần công cụ AI hỗ trợ lập trình, tư vấn giúp mình."}, {label: "Dựng video", question: "Mình cần công cụ dựng video, tư vấn giúp mình."}, {label: "Văn phòng", question: "Mình cần công cụ văn phòng, tư vấn giúp mình."}, {label: "Giải trí", question: "Mình cần gói giải trí, tư vấn giúp mình."}], placeholder: "Ví dụ: cần gói dựng video dưới 100k", send: "Gửi câu hỏi", close: "Đóng trợ lý", retry: "Thử lại", error: "Chưa kết nối được với trợ lý. Bạn có thể thử lại ngay."}
     : {title: "Ask AI", assistant: "Shopping assistant", intro: "Hi! What kind of product are you looking for? I will ask about budget and duration to find a better match.", quickPrompts: [{label: "Design", question: "I need a design tool. Please help me choose."}, {label: "AI & content", question: "I need an AI tool for content. Please help me choose."}, {label: "Coding tools", question: "I need an AI coding tool. Please help me choose."}, {label: "Video", question: "I need a video editing tool. Please help me choose."}, {label: "Office", question: "I need an office tool. Please help me choose."}, {label: "Entertainment", question: "I need an entertainment plan. Please help me choose."}], placeholder: "Example: a video plan under 100k", send: "Send question", close: "Close assistant", retry: "Try again", error: "The assistant is unavailable. You can try again now."};
@@ -492,30 +497,50 @@ function AskAiWidget({locale, product}: {locale: Locale; product: Product | null
 
   useEffect(() => {
     messagesRef.current?.scrollTo({top: messagesRef.current.scrollHeight, behavior: "smooth"});
-  }, [messages, loading]);
+  }, [messages, loading, progress]);
 
-  async function ask(text: string) {
-    if (!text || loading) return;
-    const history = messages.filter((message) => !message.retryQuestion).slice(-20).map((message) => ({role: message.role, content: message.text}));
-    setMessages((current) => [...current, {role: "user", text}]);
+  async function ask(text: string, retry = false) {
+    if (!text || loading || chatController.current) return;
+    const controller = new AbortController();
+    chatController.current = controller;
+    const previous = retry ? messages.slice(0, -2) : messages;
+    const history = previous.filter((message) => !message.retryQuestion).slice(-20).map((message) => ({role: message.role, content: message.text}));
+    setMessages([...previous, {role: "user", text}]);
+    // This timestamp is created by a submit/retry event, never during render.
+    // eslint-disable-next-line react-hooks/purity
+    let run: AdvisorRun = {startedAt: Date.now(), steps: []};
+    setProgress(run);
     setQuestion("");
     setLoading(true);
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: {"Content-Type": "application/json", Accept: "application/x-ndjson"},
         body: JSON.stringify({question: text, productId: product?.id || null, history}),
-        // 9router may queue a low-cost model for 20-60 seconds. Keep the
-        // browser request alive long enough for the server-side timeout.
-        signal: AbortSignal.timeout(120_000),
+        signal: controller.signal,
       });
-      const payload = await response.json().catch(() => ({}));
+      type ChatPayload = {success: boolean; answer?: string; recommendations?: AiRecommendation[]; errorCode?: string};
+      const payload: ChatPayload = response.ok && response.headers.get("content-type")?.includes("application/x-ndjson")
+        ? await readAdvisorStream<ChatPayload>(response, (step) => {
+          run = {...run, steps: [...run.steps.filter((item) => item.stage !== step.stage), step]};
+          setProgress(run);
+        })
+        : await response.json();
       if (!response.ok || !payload.success) throw new Error(payload.errorCode || "CHAT_UNAVAILABLE");
-      setMessages((current) => [...current, {role: "assistant", text: String(payload.answer), recommendations: payload.recommendations || []}]);
-    } catch {
-      setMessages((current) => [...current, {role: "assistant", text: labels.error, retryQuestion: text}]);
+      setMessages((current) => [...current, {role: "assistant", text: String(payload.answer), recommendations: payload.recommendations || [], run: {...run, finishedAt: Date.now()}}]);
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      const code = reason instanceof Error ? reason.message : "";
+      const error = code === "AI_CHAT_INVALID_RESPONSE"
+        ? (locale === "vi" ? "Câu trả lời của AI chưa đạt kiểm tra dữ kiện sản phẩm nên chưa được gửi. Bạn có thể thử lại." : "The AI answer did not pass the product fact check. Please try again.")
+        : code === "AI_CHAT_CIRCUIT_OPEN"
+          ? (locale === "vi" ? "Trợ lý đang bận hoặc tạm gián đoạn. Bạn thử lại sau một lát nhé." : "The assistant is busy or temporarily unavailable. Please retry shortly.")
+          : labels.error;
+      setMessages((current) => [...current, {role: "assistant", text: error, retryQuestion: text, run: {...run, finishedAt: Date.now(), failed: true}}]);
     } finally {
+      chatController.current = null;
       setLoading(false);
+      setProgress(null);
     }
   }
 
@@ -524,7 +549,7 @@ function AskAiWidget({locale, product}: {locale: Locale; product: Product | null
     void ask(question.trim());
   }
 
-  return <div className={open ? "ask-ai open" : "ask-ai"}>{!open ? <button className="ask-ai-trigger" type="button" aria-expanded="false" aria-controls="ask-ai-panel" onClick={() => setOpen(true)}><Sparkles size={19} /><span>{labels.title}</span></button> : null}{open ? <section className="ask-ai-panel" id="ask-ai-panel" aria-label={labels.title}><header><span><Sparkles size={18} /></span><div><strong>{labels.title}</strong><small>{labels.assistant}</small></div><button type="button" aria-label={labels.close} onClick={() => setOpen(false)}><X size={19} /></button></header><div ref={messagesRef} className="ask-ai-messages" aria-live="polite" aria-busy={loading}>{messages.map((message, index) => <div className={`ask-ai-message ${message.role}`} key={`${message.role}-${index}`}><p>{message.text}</p>{message.quickPrompts?.length ? <div className="ask-ai-quick-prompts" aria-label={locale === "vi" ? "Chọn lĩnh vực" : "Choose a category"}>{message.quickPrompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => void ask(prompt.question)} disabled={loading}>{prompt.label}</button>)}</div> : null}{message.recommendations?.length ? <div className="ask-ai-products">{message.recommendations.map((item) => <Link href={productHref(item.productId)} key={item.productId} onClick={() => setOpen(false)}><span>{item.recommendationType === "upgrade" ? <em>{locale === "vi" ? "Nâng gói" : "Upgrade"}</em> : null}<strong>{item.name}</strong><small>{item.reason || item.duration || item.warranty || ""}</small></span><b>{money(item.price, locale)}</b><ArrowRight size={15} /></Link>)}</div> : null}{message.retryQuestion ? <button className="ask-ai-retry" type="button" onClick={() => void ask(message.retryQuestion || "")}>{labels.retry}<RotateCw size={14} /></button> : null}</div>)}{loading ? <div className="ask-ai-message assistant typing" aria-label={locale === "vi" ? "Đang trả lời" : "Replying"}><i /><i /><i /></div> : null}</div><form onSubmit={submit}><label className="sr-only" htmlFor="ask-ai-question">{labels.placeholder}</label><input ref={inputRef} id="ask-ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={labels.placeholder} maxLength={300} autoComplete="off" /><button type="submit" disabled={!question.trim() || loading} aria-label={labels.send}><ArrowRight size={18} /></button></form></section> : null}</div>;
+  return <div className={open ? "ask-ai open" : "ask-ai"}>{!open ? <button className="ask-ai-trigger" type="button" aria-expanded="false" aria-controls="ask-ai-panel" onClick={() => setOpen(true)}><Sparkles size={19} /><span>{labels.title}</span></button> : null}{open ? <section className="ask-ai-panel" id="ask-ai-panel" aria-label={labels.title}><header><span><Sparkles size={18} /></span><div><strong>{labels.title}</strong><small>{labels.assistant}</small></div><button type="button" aria-label={labels.close} onClick={() => setOpen(false)}><X size={19} /></button></header><div ref={messagesRef} className="ask-ai-messages" aria-live="polite">{messages.map((message, index) => <div className={`ask-ai-message ${message.role}`} key={`${message.role}-${index}`}><>{message.run ? <AdvisorProgressView run={message.run} vietnamese={locale === "vi"} /> : null}</><p>{message.text}</p>{message.quickPrompts?.length ? <div className="ask-ai-quick-prompts" aria-label={locale === "vi" ? "Chọn lĩnh vực" : "Choose a category"}>{message.quickPrompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => void ask(prompt.question)} disabled={loading}>{prompt.label}</button>)}</div> : null}{message.recommendations?.length ? <div className="ask-ai-products">{message.recommendations.map((item) => <Link href={productHref(item.productId)} key={item.productId} onClick={() => setOpen(false)}><span>{item.recommendationType === "upgrade" ? <em>{locale === "vi" ? "Nâng gói" : "Upgrade"}</em> : null}<strong>{item.name}</strong><small>{item.reason || item.duration || item.warranty || ""}</small></span><b>{money(item.price, locale)}</b><ArrowRight size={15} /></Link>)}</div> : null}{message.retryQuestion ? <button className="ask-ai-retry" type="button" disabled={loading || index !== messages.length - 1} onClick={() => void ask(message.retryQuestion || "", true)}>{labels.retry}<RotateCw size={14} /></button> : null}</div>)}{loading && progress ? <div className="ask-ai-message assistant"><AdvisorProgressView run={progress} vietnamese={locale === "vi"} /></div> : null}</div><form onSubmit={submit}><label className="sr-only" htmlFor="ask-ai-question">{labels.placeholder}</label><input ref={inputRef} id="ask-ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={labels.placeholder} maxLength={300} autoComplete="off" /><button type="submit" disabled={!question.trim() || loading} aria-label={labels.send}><ArrowRight size={18} /></button></form></section> : null}</div>;
 }
 
 function HomeView({products, featured, best, banners, bannerIndex, loading, error, locale, copy, onPrev, onNext, onSelect, onBuy, onAdd, onRetry}: HomeViewProps) {
@@ -627,8 +652,12 @@ function ProductView({product, products, loading, locale, copy, onBuy, onAdd}: P
           </article>
           <article className="detail-content-section">
             <h2>{copy.warrantyPolicy}</h2>
-            <div className="detail-section-body"><div className="detail-rich-text">{selected.policy || selected.warranty || copy.warrantyDetail}</div></div>
+            <div className="detail-section-body"><div className="detail-rich-text">{[selected.warranty, selected.warrantyPolicy ?? selected.policy].filter((value, index, values) => value && values.indexOf(value) === index).join("\n\n") || copy.warrantyDetail}</div></div>
           </article>
+          {selected.warrantyPolicy !== undefined && selected.policy ? <article className="detail-content-section">
+            <h2>{copy.usageConditions}</h2>
+            <div className="detail-section-body"><div className="detail-rich-text">{selected.policy}</div></div>
+          </article> : null}
           <article className="detail-content-section">
             <h2>{copy.faq}</h2>
             <div className="detail-section-body">

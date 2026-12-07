@@ -6,7 +6,7 @@ export class AdvisorRouterHealth {
   private probing = false;
   private generation = 0;
 
-  acquire(now = Date.now()): ((healthy: boolean) => void) | null {
+  acquire(now = Date.now()): ((healthy: boolean | null) => void) | null {
     if (now < this.blockedUntil || this.probing || this.active >= 2) return null;
     const probe = this.blockedUntil > 0;
     const generation = this.generation;
@@ -19,6 +19,7 @@ export class AdvisorRouterHealth {
       this.active--;
       if (generation !== this.generation) return;
       if (probe) this.probing = false;
+      if (healthy === null) return;
       if (healthy) {
         this.failures = 0;
         this.blockedUntil = 0;

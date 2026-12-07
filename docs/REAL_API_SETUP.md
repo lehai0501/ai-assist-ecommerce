@@ -47,8 +47,9 @@ AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
 AI_CHAT_MODEL=cx/gpt-5.6-luna
+# Applies only to explicit fast mode
 AI_CHAT_TIMEOUT_MS=2500
-AI_CHAT_STYLE=fast
+AI_CHAT_STYLE=natural
 AI_ROUTER_FALLBACK_TO_MOCK=true
 ```
 

@@ -2,6 +2,7 @@ import {parseBudget, parseDurationMonths, fitsDuration, durationRange} from "./a
 export {parseBudget, parseDurationMonths} from "./advisor-language";
 import {DEFAULT_ADVISOR_SETTINGS, type AdvisorSettings, type ProductEconomics} from "./advisor-types";
 import type {Product} from "./types";
+import {sameProductFamily} from "./advisor-selling";
 
 export type RankedRecommendation = {
   product: Product;
@@ -29,7 +30,7 @@ const ignored = new Set(["cho", "minh", "toi", "can", "tim", "goi", "san", "pham
 const genericTokens = new Set(["cong", "cu", "dung", "trong", "mot", "thang", "ngay", "nam", "bao", "nhieu", "phu", "hop", "tu", "van", "toi", "muon", "tim", "can", "goi", "san", "pham", "gia", "duoi", "ngan", "sach"]);
 
 function publicBenefits(base: Product, product: Product) {
-  if (normalize(base.category) !== normalize(product.category)) return [];
+  if (!sameProductFamily(base, product)) return [];
   const benefits: string[] = [];
   if (product.duration && (durationRange(product.duration)?.[0] || 0) > (durationRange(base.duration || "")?.[1] || 0)) benefits.push(`thời hạn ${product.duration}`);
   if (product.warranty && (durationRange(product.warranty)?.[0] || 0) > (durationRange(base.warranty || "")?.[1] || 0)) benefits.push(product.warranty.toLocaleLowerCase("vi"));
@@ -38,7 +39,7 @@ function publicBenefits(base: Product, product: Product) {
 
 function profitFor(product: Product, economics: Record<string, ProductEconomics | undefined>) {
   const item = economics[product.id];
-  if (!item || !Number.isFinite(item.cost) || !Number.isFinite(item.fees)) return null;
+  if (!item || !Number.isFinite(item.cost) || !Number.isFinite(item.fees) || item.cost < 0 || item.fees < 0 || product.promotions?.length) return null;
   return product.price - item.cost - item.fees;
 }
 
@@ -100,7 +101,10 @@ export function recommendFromCatalog(
     };
   }
 
-  const base = [...candidates].sort((left, right) => left.product.price - right.product.price || right.fitScore - left.fitScore)[0];
+  // Set the upsell baseline within the best-matching options. A cheap but
+  // weaker match must not price-cap the product the customer actually needs.
+  const bestFit = Math.max(...candidates.map((item) => item.fitScore));
+  const base = candidates.filter((item) => item.fitScore === bestFit).sort((left, right) => left.product.price - right.product.price)[0];
   const upsellCeiling = Math.round(base.product.price * (1 + settings.maxUpsellPercent / 100));
   const allowed = options.includeAllCandidates
     ? candidates
@@ -117,13 +121,15 @@ export function recommendFromCatalog(
     const stockScore = settings.stockPreference === "high_stock" && item.product.stockKnown !== false
       ? normalizedValue(Number(item.product.stock) || 0, knownStocks)
       : 0;
-    const profitWeight = settings.strategy === "profit" ? 3 : settings.strategy === "balanced" ? 1 : 0;
-    return {...item, score: item.fitScore + profitScore * profitWeight + stockScore};
-  }).sort((left, right) => right.score - left.score || left.product.price - right.product.price);
+    return {...item, score: item.fitScore, profitScore, stockScore};
+  }).sort((left, right) => right.fitScore - left.fitScore
+    || right.profitScore - left.profitScore
+    || right.stockScore - left.stockScore
+    || left.product.price - right.product.price);
 
   let selected = ranked.slice(0, settings.maxRecommendations);
-  if (!selected.some((item) => item.product.id === base.product.id)) {
-    selected = [...selected.slice(0, Math.max(0, settings.maxRecommendations - 1)), ranked.find((item) => item.product.id === base.product.id) || {...base, score: base.fitScore}];
+  if (settings.maxRecommendations > 1 && !selected.some((item) => item.product.id === base.product.id)) {
+    selected = [...selected.slice(0, Math.max(0, settings.maxRecommendations - 1)), ranked.find((item) => item.product.id === base.product.id)!];
   }
   const primaryId = selected[0]?.product.id;
   const recommendations = selected.map((item): RankedRecommendation => ({

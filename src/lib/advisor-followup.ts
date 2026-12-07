@@ -24,6 +24,14 @@ export function warrantyRequest(question: string) {
   };
 }
 
+export function choosesWarranty(question: string, previousAnswer = "") {
+  const text = normalize(question).replace(/\bbh\b/g, "bao hanh");
+  if (/\b(khong can|khong muon|bao lau|the nao|la sao|may ngay|may thang)\b/.test(text)) return false;
+  return /^(?:(?:minh|toi) )?(?:can|muon|chon|uu tien) (?:co |phan |thoi gian )?bao hanh(?: (?:dai|lau|tot)(?: hon)?)?(?: nhe| nha| thoi)?$/.test(text)
+    || (/\b(uu tien|chi it|tiet kiem)\b.*\bbao hanh\b/.test(normalize(previousAnswer))
+      && /^(?:thoi gian )?bao hanh(?: (?:dai|lau|tot)(?: hon)?)?(?: nhe| nha)?$/.test(text));
+}
+
 export function asksUpgradeValue(question: string) {
   return /\b(?:them.*(?:duoc gi|de lam gi|co gi)|chenh.*(?:vi sao|tai sao|duoc gi)|(?:co )?dang.*(?:them|chenh)|ai.*manh hon|manh hon.*khong)\b/.test(normalize(question));
 }
@@ -55,7 +63,7 @@ export function isPriceReference(question: string) {
 export function purchaseSupport(question: string) {
   const text = normalize(question);
   return /\b(da mua|mua roi|vua mua|don hang|da thanh toan)\b/.test(text)
-    && /\b(loi|hong|khong (?:vao|dang nhap|nhan)|chua nhan|bi vang|bi khoa|can ho tro)\b/.test(text);
+    && /\b(loi|hong|(?:khong|chua) (?:vao|dang nhap|nhan)|bi vang|bi khoa|can ho tro)\b/.test(text);
 }
 
 export function monthlyBudget(question: string) {

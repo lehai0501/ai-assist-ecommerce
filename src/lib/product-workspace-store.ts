@@ -27,7 +27,8 @@ async function readDrafts(): Promise<ProductDraft[]> {
   try {
     const data: unknown = JSON.parse(await readFile(file, "utf8"));
     if (!Array.isArray(data)) throw new Error("PRODUCT_WORKSPACE_INVALID");
-    return data as ProductDraft[];
+    // Older creator drafts stored usage instructions in policy, not warranty terms.
+    return (data as ProductDraft[]).map((draft) => ({...draft, product: {...draft.product, warrantyPolicy: draft.product.warrantyPolicy ?? ""}}));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;

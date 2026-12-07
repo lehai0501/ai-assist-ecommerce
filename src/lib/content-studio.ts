@@ -63,8 +63,8 @@ export function validateGeneratedDraftFacts(product: Product, draft: unknown, so
   for (const [, value, unit] of text.matchAll(/\bgiá(?:\s+bán)?\s*(?:là\s*|:\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(₫|đồng|vnđ|vnd|đ|k|nghìn|ngàn|triệu)(?!\p{L})/giu)) {
     if (parseMentionedPrice(value, unit) !== product.price) changed.add("price");
   }
-  for (const [, value] of text.matchAll(/(?:tồn kho|số lượng còn|còn)\s*(?:là\s*|:\s*)?(\d+)\s*(?:sản phẩm|suất|slot)?\b/giu)) {
-    if (product.stockKnown !== false && Number(value) !== Number(product.stock)) changed.add("stock");
+  for (const [, value] of text.matchAll(/(?:tồn kho|số lượng còn|còn)\s*(?:là\s*|:\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)\b(?![.,]\d)(?!\s*(?:ngày|tháng|năm|giờ|thiết bị|lần)(?!\p{L}))/giu)) {
+    if (product.stockKnown !== false && Number(value.replace(/[.,]/g, "")) !== Number(product.stock)) changed.add("stock");
   }
   for (const [, label, value] of text.matchAll(/(thời hạn(?:\s+sử dụng)?|bảo hành)\s*(?:là\s*|:\s*)?([\d.,]+\s*(?:ngày|tháng|năm))/giu)) {
     const key = normalizeFact(label) === "baohanh" ? "warranty" : "duration";
@@ -106,7 +106,7 @@ export function createContentDraft(product: Product, options: ContentOptions) {
   const stockText = facts.stock === null ? "Tồn kho đang được cập nhật" : `Còn ${facts.stock} sản phẩm`;
   const keyBenefits = [facts.duration, facts.warranty, stockText];
   const marketingCopy = `${body}\n\nGiá ${product.price.toLocaleString("vi-VN")}đ · ${facts.duration} · ${facts.warranty} · ${facts.availability}. ${callsToAction[options.channel]}`;
-  const warnings = [product.policy].filter((item): item is string => Boolean(item));
+  const warnings = [product.warrantyPolicy, product.policy].filter((item): item is string => Boolean(item));
   const usage = (product.details || product.description).split("\n").map((item) => item.replace(/^[-•]\s*/, "").trim()).filter(Boolean).slice(0, 5);
   const faq = (product.faq || []).map((item) => ({question: item.question, answer: item.answer}));
   const draft = {

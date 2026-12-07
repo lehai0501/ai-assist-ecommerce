@@ -3,7 +3,7 @@ import type {Product} from "./types";
 
 export type BuyingPriority = "balanced" | "saving" | "trial" | "reliability" | "long_term";
 export type BuyingProfile = {priority: BuyingPriority; declinedUpgrade: boolean; upgradeRequested: boolean; objection: "price" | "trust" | "setup" | null};
-export type AdvicePlan = {stage: "recommend" | "compare" | "upgrade" | "downsell"; priority: BuyingPriority; facts: Record<string, string>; requiredFacts: string[]; question: string};
+export type AdvicePlan = {stage: "recommend" | "compare" | "upgrade" | "downsell"; priority: BuyingPriority; facts: Record<string, string>; requiredFacts: string[]; question: string; atomic?: boolean};
 export const formatMoney = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 
 export function buyingProfile(turns: string[]): BuyingProfile {
@@ -35,8 +35,20 @@ export function warrantyMonths(product: Product) {
   return durationRange(product.warranty || "")?.[0] || 0;
 }
 
+export function sameProductFamily(base: Product, other: Product) {
+  const family = (product: Product) => normalize(product.name)
+    .replace(/\bbao hanh\b.*$/, "")
+    .replace(/\b\d+(?: \d+)? (?:ngay|thang|nam)\b/g, "")
+    .replace(/\s+/g, " ").trim();
+  return normalize(base.category) === normalize(other.category) && family(base) === family(other);
+}
+
+export function warrantyTerms(product: Product) {
+  return product.warrantyPolicy ?? product.policy ?? "";
+}
+
 export function upgradeValue(base: Product, upgrade: Product) {
-  if (normalize(base.category) !== normalize(upgrade.category) || upgrade.price <= base.price) return null;
+  if (!sameProductFamily(base, upgrade) || upgrade.price <= base.price) return null;
   const basePeriod = durationRange(base.duration || "");
   const upgradePeriod = durationRange(upgrade.duration || "");
   const difference = upgrade.price - base.price;
@@ -65,7 +77,8 @@ export function upgradeValue(base: Product, upgrade: Product) {
 
 export function productCaution(product: Product) {
   // Material exclusions precede benign instructions such as "no card needed".
-  if (product.policy) return product.policy;
+  const policies = [...new Set([warrantyTerms(product), product.policy].filter(Boolean))];
+  if (policies.length) return policies.join("\n");
   return (product.details || "").split("\n").map((line) => line.replace(/^[-\s]+/, "")).find((line) => /không bảo hành|không chia sẻ|cần kiến thức|không tự ý/.test(line.toLowerCase())) || "";
 }
 
@@ -75,7 +88,7 @@ export function buyingReason(product: Product, profile: BuyingProfile) {
   if (profile.priority === "reliability" && warrantyMonths(product) > 0) return "Bạn ưu tiên yên tâm khi dùng, nên mình so thời gian và phạm vi hỗ trợ khi gặp lỗi thuộc bảo hành.";
   if (profile.priority === "long_term") return "Vì bạn muốn dùng lâu, mình cân nhắc tổng tiền trả trước và thời hạn thực nhận, thay vì chỉ nhìn giá của lần mua đầu.";
   const category = normalize(product.category);
-  if (category === "chatgpt") return `Gói này có ${product.warranty?.toLocaleLowerCase("vi") || "phạm vi bảo hành cần xác nhận"}. Điểm nên cân nhắc là thời gian được hỗ trợ, đặc biệt nếu bạn định dùng đều cho việc học hay công việc.`;
+  if (category === "chatgpt") return `Bảo hành: ${product.warranty?.replace(/^bảo hành\s*/i, "") || "cần xác nhận"}. ${product.description}`;
   if (category === "gemini") return `Mức trả trước ${formatMoney(product.price)} phù hợp nếu bạn muốn chi ít; cần kiểm tra tài khoản có đủ điều kiện kích hoạt và lưu ý ${product.warranty?.toLocaleLowerCase("vi") || "phạm vi bảo hành chưa rõ"}, tách biệt với thời hạn sử dụng.`;
   if (category === "canva") return "Điểm cần chốt ở đây là bạn có thoải mái dùng theo hình thức Team hay không, vì đây không phải lựa chọn tài khoản riêng.";
   if (category === "netflix") return "Bạn nên cân nhắc hình thức đăng nhập và thiết bị muốn xem trước khi chốt, thay vì chỉ nhìn tên Premium.";

@@ -51,6 +51,7 @@ export function parseNewProduct(input: unknown, id: string): Product {
     warranty: textField(value.warranty, "Bảo hành", 200),
     description: textField(value.description ?? "", "Mô tả thô", 4000, false),
     policy: textField(value.policy ?? "", "Điều kiện sử dụng", 2000, false),
+    warrantyPolicy: textField(value.warrantyPolicy ?? "", "Chính sách bảo hành", 2000, false),
     imageAvailable: false,
     paymentMethods: ["vnd"],
   };

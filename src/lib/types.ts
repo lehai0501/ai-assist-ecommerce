@@ -23,6 +23,8 @@ export type Product = {
   recentRevenue?: number;
   details?: string;
   policy?: string;
+  // Explicit warranty terms; policy holds usage/activation conditions for new products.
+  warrantyPolicy?: string;
   faq?: Array<{question: string; answer: string}>;
   groupId?: string | null;
   variantLabel?: string | null;

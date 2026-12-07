@@ -1,10 +1,24 @@
 import {describe, expect, it} from "vitest";
-import {validateWrittenAdvice} from "./advisor-writer";
+import {conversationalPlan, validateWrittenAdvice} from "./advisor-writer";
 import type {AdvicePlan} from "./advisor-selling";
+import type {Product} from "./types";
 
 const plan: AdvicePlan = {stage: "upgrade", priority: "reliability", facts: {primary: "Gói cơ bản 105.000đ.", upgrade: "Thêm 55.000đ để có bảo hành 30 ngày.", condition0: "Không tự đổi mật khẩu."}, requiredFacts: ["primary", "upgrade", "condition0"], question: "Bạn ưu tiên yên tâm hay tiết kiệm hơn?"};
 
 describe("AI answer writer guard", () => {
+  it("requires a comparison fact once when the product benefit already contains it", () => {
+    const product = {name: "Slot ChatGPT Business", price: 120000, description: "Tham gia workspace bằng email.", duration: "30 ngày", warranty: "30 ngày"} as Product;
+    const result = conversationalPlan({...plan, facts: {primary: "Gói được chọn", difference0: product.description, reason: product.description}}, [product], []);
+    expect(result.facts).not.toHaveProperty("difference0");
+    expect(result.facts).not.toHaveProperty("reason");
+    expect(result.requiredFacts).toContain("primaryBenefit");
+    expect(validateWrittenAdvice({message: "{{primary}}: {{primaryTerms}}. {{primaryBenefit}}", question: ""}, result)).toBeTruthy();
+  });
+  it("allows natural references to the same product name while locking the comparison facts", () => {
+    const comparison: AdvicePlan = {stage: "compare", priority: "balanced", atomic: true, facts: {primary: "Slot ChatGPT Business", option0: "ChatGPT Plus", terms: "Giá 120.000đ, bảo hành 30 ngày."}, requiredFacts: ["primary", "option0", "terms"], question: ""};
+    expect(validateWrittenAdvice({message: "{{primary}}: {{terms}} Còn {{option0}} là lựa chọn khác. Bạn nên cân nhắc {{primary}} theo điều kiện sử dụng.", question: ""}, comparison)).toContain("Slot ChatGPT Business");
+    expect(validateWrittenAdvice({message: "{{primary}} {{option0}}", question: ""}, comparison)).toBeNull();
+  });
   it("renders only approved placeholders", () => {
     expect(validateWrittenAdvice({message: "Mình nghiêng về {{primary}} vì {{upgrade}} {{condition0}}", question: "Bạn ưu tiên yên tâm hay tiết kiệm hơn?"}, plan)).toContain("Thêm 55.000đ");
   });

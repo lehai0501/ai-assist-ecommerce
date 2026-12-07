@@ -21,7 +21,7 @@ cach doc ngon ngu; backend van loc san pham, tinh gia, kiem tra ton kho va chen 
 
 Moi request router duoc gui kem toi da 12 luot gan nhat cung voi `purpose`, nhom bi loai
 tru, ngan sach linh hoat, thoi han, bao hanh toi thieu, priority, objection va cac rang
-buoc da xac nhan. Writer chi nhan toi da 8 luot cua user, bo qua prose catalog cu, va
+buoc da xac nhan. Writer nhan toi da 12 luot gan nhat cua ca user va assistant, va
 khong duoc tu them fact vao placeholder. Khi them case moi, them ca vi du ngon ngu va
 test boundary de dam bao model khong duoc tu y thay doi catalog.
 
@@ -34,7 +34,7 @@ test boundary de dam bao model khong duoc tu y thay doi catalog.
 - "Duoc/ok/dong y" sau de nghi tang ngan sach cu the cap nhat muc chi. Cau hoi ve loi ich, cau cam on hay "de minh suy nghi" khong phai su dong y.
 - "Khong/giu muc hien tai" sau de nghi tang: giu ngan sach, dung moi nang lap lai. Van tra loi neu khach chu dong hoi so sanh.
 - Khach thu truoc: uu tien muc tra truoc thap. Khach dung lau: neu tong tra truoc va gia quy doi theo thoi han toi thieu. Khach che dat: neu danh doi khi ha goi.
-- Chi dung loi nhuan de xep hang khi du chi phi; giu gia von va loi nhuan trong backend.
+- Dung nhu cau, ngan sach, dieu kien va uu tien da xac nhan truoc. Loi nhuan chi pha hoa khi diem phu hop bang nhau, ke ca strategy profit. Chi dung chi phi hop le va gia thuc thu da ro; thieu chi phi/khuyen mai chua tinh thi bo xep theo loi nhuan. Gia von va loi nhuan chi o backend.
 
 ## Hoi thoai nghiem thu mau
 
@@ -53,6 +53,10 @@ test boundary de dam bao model khong duoc tu y thay doi catalog.
 
 ## Do toc do va chat luong
 
+Chi chao hoi don gian tra truc tiep. Cac luot tu van, so sanh, hoi tinh nang, ho tro va hoi lam ro deu doi AI trong che do natural. Khong tim web tren moi tin nhan: doc mo ta san pham da duyet. Cac loi provider/output khong duoc che bang cau mau.
+
+Danh muc moi da dang duoc nhan dien tu catalog, khong chi danh sach demo co dinh. Plus va Business khong duoc coi la cung goi chi khac bao hanh. Khi khach noi "hai goi do" sau danh sach ba goi, hoi ro cap muon so sanh. Bao hanh lay warrantyPolicy; chi fallback sang policy cho du lieu cu chua tach truong, khong dung huong dan nhan hang lam bao hanh.
+
 `npm run check` kiem tra hoi quy, lint va build. `npm run test:advisor:live` gui nhieu hoi thoai qua HTTP, kiem tra du kien, ngan sach va do ca latency lan ty le loi AI. Dat `ADVISOR_MAX_LATENCY_MS=9000` de bat loi request cham hon muc muc tieu.
 
-Chat mac dinh `AI_CHAT_STYLE=fast`: nhu cau da ro duoc tra ngay tu catalog. Nhu cau chua ro van goi model `AI_CHAT_MODEL` mot lan, toi da 2500ms. Neu bat `natural` hoac khach yeu cau dien dat chi tiet, writer chi duoc doi toi da 800ms. Sau hai loi/timeout, tam dung goi AI 30 giay; chi cho mot request thu lai khi het han. Moi process co toi da hai request AI chat dong thoi. Qua tai/timeout van tra dap an catalog hoac hoi lam ro, khong tu doan. Khong doi model cho Content Studio. Tran nay khong bao gom do tre mang va viec tai catalog.
+Chat mac dinh AI_CHAT_STYLE=natural: khong gioi han thoi gian cho tu dong, reasoning medium. AI nhan ca hai phia hoi thoai gan nhat, ngu canh khach va du kien backend. Nhu cau da ro chi mot writer call; chua hieu thi phan loai truoc, sau do writer. Nhan du bai, kiem tra du kien roi moi tra; khong viet lai hoac fallback am tham. Circuit va gioi han dong thoi van hoat dong; loi tra 503 de thu lai. Fast la che do demo rieng voi deadline 2500ms, khong phai cau hinh chat hien tai.
