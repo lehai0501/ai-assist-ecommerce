@@ -408,6 +408,13 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
     selected = [...selected.slice(0, settings.maxRecommendations - 1), {product: flexibleBase, score: 1, priceDifference: 0, addedBenefits: [], recommendationType: "base"}];
   }
   if (prioritizesWarranty && !cheaper) selected = selected.toSorted((a, b) => warrantyMonths(b.product) - warrantyMonths(a.product));
+  if (prioritizesWarranty && !comparing && !listing && selected[0]) {
+    // Apply the customer's priority before the display limit or profit ranking.
+    const best = eligible.toSorted((a, b) => warrantyMonths(b) - warrantyMonths(a) || a.price - b.price)[0];
+    const baseOption = eligible.filter((p) => upgradeValue(p, best)).toSorted((a, b) => a.price - b.price)[0];
+    selected = [best, ...(baseOption ? [baseOption] : [])].slice(0, Math.min(2, settings.maxRecommendations))
+      .map((product) => ({product, score: 1, priceDifference: 0, addedBenefits: [], recommendationType: "primary" as const}));
+  }
   if (comparing && context.categories.length > 1) {
     // Preserve a representative of each requested family before filling spare slots.
     const representatives = context.categories.flatMap((category) => {
@@ -457,6 +464,31 @@ export function advise(input: ChatRequest, products: Product[], settings: Adviso
   for (const [index, item] of selected.entries()) if (caveat(item.product)) facts[`condition${index}`] = `${selected.length > 1 ? `Điều kiện gói ${money(item.product.price)}: ` : ""}${caveat(item.product)}`;
   const missing = context.categories.filter((category) => !selected.some((item) => categoryOf(item.product) === category));
   if (comparing && missing.length) facts.unavailable = `Nhóm ${missing.join(", ")} chưa có gói đáp ứng đủ ngân sách, thời hạn và tồn kho nên mình không đưa vào đề xuất.`;
+  const detailed = comparing || listing || /\b(chi tiet|phan tich ky|giai thich ky|day du)\b/.test(text);
+  if (!detailed) {
+    // Shorten the shared plan, so AI wording and timeout fallback keep the
+    // same concise content without dropping any selected product's policy.
+    if (!profile.objection && !profile.declinedUpgrade && !selectedReply) delete facts.reason;
+    if (profile.priority === "trial") facts.reason = "Bạn đang dùng thử nên chưa cần mua dài hạn; mình ưu tiên mức trả trước thấp.";
+    delete facts.delivery;
+    for (const [index, item] of selected.slice(1).entries()) {
+      delete facts[`difference${index}`];
+      facts[`option${index}`] = `${item.product.name}: ${money(item.product.price)}, dùng ${item.product.duration || "thời hạn chưa niêm yết"}${item.product.warranty && !normalize(item.product.name).includes(normalize(item.product.warranty)) ? `; ${item.product.warranty.toLocaleLowerCase("vi")}` : ""}.`;
+    }
+    const value = selected.map((item) => upgradeValue(base, item.product)).find(Boolean);
+    if (value) facts.upgrade = value.explanation;
+    if (prioritizesWarranty) {
+      facts.primary = `Với ưu tiên bảo hành của bạn, mình chọn ${facts.primary}`;
+      if (facts.condition0) facts.condition0 += " Bảo hành không có nghĩa tài khoản sẽ không gặp lỗi.";
+      else facts.caution = "Bảo hành không có nghĩa tài khoản sẽ không gặp lỗi.";
+      for (const recommendation of recommendations.slice(1)) recommendation.reason = `Lựa chọn chi ít hơn: ${recommendation.warranty || "cần xác nhận bảo hành"}; không phải gói mình ưu tiên theo nhu cầu hiện tại của bạn.`;
+    }
+    const conditions = Object.keys(facts).filter((key) => /^condition\d+$/.test(key));
+    if (conditions.length > 1) {
+      facts.conditions = conditions.map((key) => facts[key]).join("\n");
+      for (const key of conditions) delete facts[key];
+    }
+  }
   const question = comparing || listing ? "" : nextBuyingQuestion(selected.map((item) => item.product), profile, context.budgetMax, context.durationMonths);
   const advicePlan: AdvicePlan = {
     stage: cheaper ? "downsell" : comparing ? "compare" : facts.upgrade ? "upgrade" : "recommend",

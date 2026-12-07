@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 import snapshot from "../../public/demo-assets/products.json";
 import {advise, type ChatHistoryEntry} from "./advisor-conversation";
 import {budgetOfferReply} from "./advisor-followup";
+import {DEFAULT_ADVISOR_SETTINGS} from "./advisor-types";
 import type {Product} from "./types";
 
 const products = snapshot.products as Product[];
@@ -86,6 +87,27 @@ describe("natural follow-up decisions", () => {
   it("does not interpret agreement with an unrelated question as a budget increase", () => {
     expect(budgetOfferReply("Được", "Bạn muốn xem điều kiện bảo hành không?", products)).toBeNull();
     expect(budgetOfferReply("Được", "Bạn muốn nâng ngân sách lên 999.000đ không?", products)).toBeNull();
+  });
+  it("keeps a reliability answer focused and does not ask the preference again", () => {
+    const result = talk("mình muốn AI hỗ trợ ôn thi", "160k", "mình ưu tiên bảo hành, sự ổn định trong quá trình dùng")[2];
+    expect(result.recommendations.map((item) => item.productId)).toEqual(["gptapbh30d_ggpay", "gptapbh1d"]);
+    expect(result.answer).not.toContain("Link Google AI");
+    expect(result.answer).not.toContain("Bạn ưu tiên chi ít");
+    expect(result.answer.split("\n\n").length).toBeLessThanOrEqual(5);
+    expect(result.answer).toContain("55.000đ");
+    expect(result.answer).toContain("không có nghĩa tài khoản sẽ không gặp lỗi");
+    expect(result.answer.length).toBeLessThan(1000);
+    expect(result.advicePlan?.question).toBe("");
+    expect(Object.values(result.advicePlan?.facts || {}).join(" ")).not.toContain("Link Google");
+  });
+  it("chooses warranty before the one-card display limit", () => {
+    const result = advise({question: "AI học tập 160k, ưu tiên bảo hành ổn định"}, products, {...DEFAULT_ADVISOR_SETTINGS, maxRecommendations: 1});
+    expect(result.recommendations.map((p) => p.productId)).toEqual(["gptapbh30d_ggpay"]);
+  });
+  it("still compares both brands when explicitly requested after choosing a preference", () => {
+    const result = talk("AI học tập 160k", "Ưu tiên bảo hành", "So sánh ChatGPT với Gemini")[2];
+    expect(result.recommendations.some((p) => p.productId === "sale_link18mgemini")).toBe(true);
+    expect(result.recommendations.some((p) => p.productId.startsWith("gpt"))).toBe(true);
   });
   it.each(["Thêm 55k được gì?", "AI có mạnh hơn không?", "Có đáng thêm tiền không?"]) ("explains the upgrade without treating a question as spending consent: %s", (question) => {
     const result = talk("AI học tập 150k", "có bảo hành dài hơn k", question)[2];

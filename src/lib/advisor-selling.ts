@@ -10,7 +10,7 @@ export function buyingProfile(turns: string[]): BuyingProfile {
   const profile: BuyingProfile = {priority: "balanced", declinedUpgrade: false, upgradeRequested: false, objection: null};
   for (const turn of turns) {
     const text = normalize(turn);
-    if (/\b(bao hanh (?:day du|ca thang|tron goi|tot|lau|dai|full)|yen tam|an tam|so loi|ngai loi|on dinh|dung hang ngay|dung moi ngay|cong viec hang ngay|lam viec hang ngay|dang lam lai bi vang|so bi vang)\b/.test(text) || /^bao hanh( nhe)?$/.test(text)) profile.priority = "reliability";
+    if (/\b(uu tien bao hanh|bao hanh (?:day du|ca thang|tron goi|tot|lau|dai|full)|yen tam|an tam|so loi|ngai loi|on dinh|dung hang ngay|dung moi ngay|cong viec hang ngay|lam viec hang ngay|dang lam lai bi vang|so bi vang)\b/.test(text) || /^bao hanh( nhe)?$/.test(text)) profile.priority = "reliability";
     if (/\b(lau dai|dai han|dung deu|dung lau|gan bo)\b/.test(text)) profile.priority = "long_term";
     if (/\b(dung thu|thu truoc|moi dung|chua dung|chua chac|it dung|thinh thoang|ngan han)\b/.test(text)) profile.priority = "trial";
     if (/\b(re hon|re nhat|tiet kiem|dat qua|mac qua|bot tien|chua du tien|khong du tien)\b/.test(text)) { profile.priority = "saving"; profile.objection = "price"; }
@@ -84,7 +84,7 @@ export function buyingReason(product: Product, profile: BuyingProfile) {
 }
 
 export function nextBuyingQuestion(products: Product[], profile: BuyingProfile, budget: number | null, duration: number | null) {
-  if (profile.declinedUpgrade || profile.priority === "saving") return "";
+  if (profile.declinedUpgrade || profile.priority === "saving" || profile.priority === "reliability") return "";
   if (profile.objection === "trust") return "Bạn đang lo điều kiện tài khoản, phạm vi bảo hành hay cách nhận hàng nhất?";
   if (profile.objection === "setup") return "Bạn đang vướng ở việc dùng tài khoản hiện có hay ở bước kích hoạt?";
   if (profile.upgradeRequested) return budget === null ? "Tổng tiền trả trước này có vừa mức bạn muốn chi không?" : "";
