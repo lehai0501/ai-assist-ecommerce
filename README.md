@@ -67,9 +67,13 @@ AI_BACKEND_MODE=router
 AI_ROUTER_BASE_URL=http://127.0.0.1:20128/v1
 AI_ROUTER_API_KEY=token-cua-9router
 AI_ROUTER_MODEL=cx/gpt-reserve
+AI_CHAT_MODEL=cx/gpt-5.6-luna
+AI_CHAT_TIMEOUT_MS=8000
+AI_CHAT_STYLE=natural
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_FALLBACK_TO_MOCK=true
-AI_ROUTER_GENERATE_ANSWER=false
 ```
 
 Next.js gọi 9router ở server-side. Backend vẫn tự lọc catalog, kiểm tra tồn kho, xếp hạng upsell và ghi đè dữ kiện khóa; model không được tự quyết định giá hoặc tồn kho. Nếu router lỗi hoặc hết quota, `AI_ROUTER_FALLBACK_TO_MOCK=true` cho phép demo tiếp tục bằng logic local.
+
+Chatbot dùng tối đa một lần gọi model mỗi lượt, với thời gian chờ tối đa 8 giây, trả ngay khi AI hoàn tất. `answerStyle: ai` xác nhận lời AI đã qua kiểm tra; nếu model chậm thì trả tư vấn từ catalog. Xem [nghiệp vụ hội thoại](docs/ADVISOR_PLAYBOOK.md) và chạy `npm run test:advisor:live` để đo thời gian cùng các tình huống hỏi nối tiếp.

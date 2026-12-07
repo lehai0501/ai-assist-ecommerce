@@ -46,23 +46,27 @@ export function getRouterRuntimeStatus() {
   };
 }
 
-export async function routerChat(messages: RouterMessage[], options: {json?: boolean; temperature?: number; maxTokens?: number} = {}) {
+export async function routerChat(messages: RouterMessage[], options: {json?: boolean; temperature?: number; maxTokens?: number; timeoutMs?: number; model?: string; signal?: AbortSignal; reasoningEffort?: "low"} = {}) {
   const isResponses = routerWireApi === "responses";
   const body: Record<string, unknown> = isResponses
     ? {
-        model: routerModel,
+        model: options.model || routerModel,
         input: messages,
         temperature: options.temperature ?? 0.2,
         max_output_tokens: options.maxTokens ?? 800,
       }
     : {
-        model: routerModel,
+        model: options.model || routerModel,
         messages,
         temperature: options.temperature ?? 0.2,
         max_tokens: options.maxTokens ?? 800,
       };
   // Some providers behind 9router ignore or delay response_format. Callers still
   // validate JSON after receiving the model text, so the prompt remains portable.
+  if (options.reasoningEffort) {
+    if (isResponses) body.reasoning = {effort: options.reasoningEffort};
+    else body.reasoning_effort = options.reasoningEffort;
+  }
 
   let response: Response;
   try {
@@ -74,7 +78,9 @@ export async function routerChat(messages: RouterMessage[], options: {json?: boo
       },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(routerTimeoutMs),
+      // The chat service owns its deadline; a second equal timer can mask
+      // deadline failures as network errors and abort just before completion.
+      signal: options.signal || AbortSignal.timeout(Math.min(routerTimeoutMs, Math.max(1000, options.timeoutMs || routerTimeoutMs))),
     });
   } catch (error) {
     throw routerError("AI_ROUTER_UNAVAILABLE", 503, error);
@@ -92,5 +98,5 @@ export async function routerChat(messages: RouterMessage[], options: {json?: boo
         .join("\n")
     : payload.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw routerError("AI_ROUTER_EMPTY_RESPONSE");
-  return {content: content.trim(), model: String(payload.model || routerModel), usage: payload.usage || null};
+  return {content: content.trim(), model: String(payload.model || options.model || routerModel), usage: payload.usage || null};
 }

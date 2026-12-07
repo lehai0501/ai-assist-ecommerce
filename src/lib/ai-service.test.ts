@@ -1,0 +1,155 @@
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import snapshot from "../../public/demo-assets/products.json";
+import {DEFAULT_ADVISOR_SETTINGS} from "./advisor-types";
+
+vi.mock("server-only", () => ({}));
+const dependencies = vi.hoisted(() => ({routerChat: vi.fn(), coreFetch: vi.fn(), mode: {aiBackendMode: "router"}}));
+vi.mock("./ai-service-runtime", () => ({...dependencies.mode, aiServicePath: (path: string) => `/api/ai/${path}`, getAiRuntimeStatus: vi.fn()}));
+vi.mock("./ai-router", async () => ({routerChat: dependencies.routerChat, ...(await import("./ai-router-parse"))}));
+vi.mock("./advisor-settings", () => ({getAdvisorSettings: async () => DEFAULT_ADVISOR_SETTINGS, getLocalProductEconomics: () => ({gptapbh1d: {cost: 73211, fees: 5321}})}));
+vi.mock("./store-service", () => ({getProducts: async () => snapshot}));
+vi.mock("./core-api", () => ({coreFetch: dependencies.coreFetch}));
+import {generateChatResponse} from "./ai-service";
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllEnvs();
+  dependencies.routerChat.mockResolvedValue({content: '{"categories":[],"evidence":""}'});
+});
+afterEach(() => vi.useRealTimers());
+
+describe("router consultation boundary", () => {
+  it("preserves local facts if the model returns malformed JSON", async () => {
+    dependencies.routerChat.mockResolvedValue({content: "Mua gói bất kỳ giá 1 đồng"});
+    const result = await generateChatResponse({question: "Cần Netflix dưới 50k"});
+    expect(result.recommendations[0].price).toBe(38_000);
+    expect(result.answer).not.toContain("1 đồng");
+  });
+  it("does not let the model override a known need or budget", async () => {
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["chatgpt"], evidence: "Canva", budgetMax: 9999999, durationMonths: 1})});
+    const result = await generateChatResponse({question: "Canva dưới 50k"});
+    expect(result.intent.budgetMax).toBe(50_000);
+    expect(result.recommendations).toHaveLength(0);
+  });
+  it("uses a validated semantic hint for an unfamiliar expression", async () => {
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["canva"], evidence: "lên visual cho chiến dịch"})});
+    const result = await generateChatResponse({question: "Mình lên visual cho chiến dịch cho shop, có 100k"});
+    expect(result.recommendations[0].productId).toBe("canvaprobhf");
+  });
+  it("rejects evidence invented by the model", async () => {
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["canva"], evidence: "thiết kế"})});
+    expect((await generateChatResponse({question: "Chưa biết mua gì"})).recommendations).toHaveLength(0);
+  });
+  it("rejects unsupported categories", async () => {
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["adobe"], evidence: "mua Photoshop"})});
+    expect((await generateChatResponse({question: "mua Photoshop"})).recommendations).toHaveLength(0);
+  });
+  it("keeps local consultation working during a router outage", async () => {
+    dependencies.routerChat.mockRejectedValue(new Error("timeout"));
+    const result = await generateChatResponse({question: "CapCut dưới 100k trong 1 tháng"});
+    expect(result).toMatchObject({provider: "catalog", fallbackReason: "AI_ROUTER_UNAVAILABLE"});
+    expect(result.recommendations[0].productId).toBe("capcutpro1mcanhan");
+  });
+  it("respects the configured no-fallback mode", async () => {
+    vi.stubEnv("AI_ROUTER_FALLBACK_TO_MOCK", "false");
+    dependencies.routerChat.mockRejectedValue(new Error("timeout"));
+    await expect(generateChatResponse({question: "CapCut"})).rejects.toThrow("timeout");
+  });
+  it("never sends private economics to the model", async () => {
+    await generateChatResponse({question: "ChatGPT dưới 200k"});
+    expect(JSON.stringify(dependencies.routerChat.mock.calls)).not.toMatch(/73211|5321|"cost"|"fees"/);
+  });
+  it("does not read account instructions as coding requests", async () => {
+    const result = await generateChatResponse({question: "Dùng Codex với ChatGPT bảo hành không?", productId: "gptapbh30d_ggpay"});
+    expect(result.answer).toContain("Không bảo hành Codex");
+  });
+  it("composes natural wording while keeping grounded facts mandatory", async () => {
+    dependencies.routerChat.mockImplementation(async (messages: Array<{content: string}>) => {
+      const input = JSON.parse(messages[1].content);
+      if (!input.facts) return {content: '{"categories":[],"evidence":""}'};
+      return {content: JSON.stringify({message: `Bạn mới thử thì mình ưu tiên ít tiền trả trước. ${input.requiredFacts.map((id: string) => `{{${id}}}`).join("\n\n")}`, question: input.suggestedQuestion})};
+    });
+    const result = await generateChatResponse({question: "ChatGPT dùng thử dưới 200k"});
+    expect(result).toMatchObject({answerStyle: "ai"});
+    expect(result.answer).toContain("Bạn mới thử");
+    expect(result.recommendations[0].price).toBe(105_000);
+    expect(result).not.toHaveProperty("advicePlan");
+  });
+  it("returns immediately after intent interpretation without a writing call", async () => {
+    dependencies.routerChat.mockResolvedValueOnce({content: '{"categories":["canva"],"evidence":"lên visual cho chiến dịch"}'}).mockRejectedValueOnce(new Error("writer timeout"));
+    const result = await generateChatResponse({question: "Mình lên visual cho chiến dịch cho shop, có 100k"});
+    expect(result.recommendations[0].productId).toBe("canvaprobhf");
+    expect(result).toMatchObject({provider: "router", answerStyle: "local"});
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
+  });
+  it("rejects a writer that omits the policy or invents a discount", async () => {
+    dependencies.routerChat.mockResolvedValueOnce({content: '{"categories":[],"evidence":""}'}).mockResolvedValueOnce({content: '{"message":"Giảm giá 99k, mua ngay {{primary}}","question":""}'});
+    const result = await generateChatResponse({question: "ChatGPT dưới 200k"});
+    expect(result).toMatchObject({answerStyle: "local"});
+    expect(result.answer).not.toContain("99k");
+    expect(result.answer).toContain("Không bảo hành");
+  });
+  it("uses a quoted priority to understand colloquial concerns", async () => {
+    dependencies.routerChat.mockResolvedValueOnce({content: JSON.stringify({categories: ["chatgpt"], evidence: "ChatGPT", priority: "reliability", objection: null, preferenceEvidence: "đang làm lại bị văng"})});
+    const result = await generateChatResponse({question: "ChatGPT có 200k, chỉ sợ đang làm lại bị văng"});
+    expect(result.recommendations[0].productId).toBe("gptapbh30d_ggpay");
+  });
+  it("ignores a model priority whose evidence was invented", async () => {
+    dependencies.routerChat.mockResolvedValueOnce({content: JSON.stringify({categories: ["chatgpt"], evidence: "ChatGPT", priority: "reliability", preferenceEvidence: "ưu tiên bảo hành"})});
+    const result = await generateChatResponse({question: "ChatGPT có 200k"});
+    expect(result.recommendations[0].productId).toBe("gptapbh1d");
+  });
+  it("makes only one model call for a known recommendation", async () => {
+    await generateChatResponse({question: "ChatGPT dưới 200k"});
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
+    expect(dependencies.routerChat.mock.calls[0][1]).toMatchObject({timeoutMs: 8000, reasoningEffort: "low"});
+  });
+  it("keeps the customer's context without repeatedly sending old catalog answers to the writer", async () => {
+    await generateChatResponse({question: "Có bảo hành dài hơn không?", history: [
+      {role: "user", content: "AI học tập dưới 150k"},
+      {role: "assistant", content: "Link Google AI Pro Jio 18 tháng: 45.000đ. ANCIENT_CATALOG_TEXT"},
+    ]});
+    const payload = JSON.parse(dependencies.routerChat.mock.calls[0][0][1].content);
+    expect(payload.history).toEqual([{role: "user", content: "AI học tập dưới 150k"}]);
+    expect(JSON.stringify(payload)).not.toContain("ANCIENT_CATALOG_TEXT");
+    expect(payload.intent.budgetMax).toBe(150_000);
+    expect(payload.facts.primary).toContain("160.000đ");
+  });
+  it("still lets the model answer a factual follow-up in natural mode", async () => {
+    const result = await generateChatResponse({question: "Bảo hành bao lâu?", productId: "gptapbh1d"});
+    expect(result.answer).toContain("1 ngày");
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(dependencies.routerChat.mock.calls[0][0][1].content).facts.primary).toContain("1 ngày");
+  });
+  it("returns a complete recommendation before the eight-second ceiling if the model stalls", async () => {
+    vi.useFakeTimers();
+    dependencies.routerChat.mockImplementation(() => new Promise(() => {}));
+    const pending = generateChatResponse({question: "CapCut dưới 100k trong 1 tháng"});
+    await vi.advanceTimersByTimeAsync(7800);
+    const result = await pending;
+    expect(result).toMatchObject({provider: "catalog", fallbackReason: "AI_CHAT_DEADLINE"});
+    expect(result.recommendations[0].productId).toBe("capcutpro1mcanhan");
+    expect(dependencies.routerChat.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(dependencies.routerChat).toHaveBeenCalledTimes(1);
+  });
+  it.each([1500, 5500])("returns a valid model answer immediately at %d ms without waiting for the ceiling", async (latency) => {
+    vi.useFakeTimers();
+    dependencies.routerChat.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, latency));
+      return {content: JSON.stringify({message: "Mình giải thích phần bạn đang quan tâm nhé. {{primary}}", question: ""})};
+    });
+    const started = Date.now();
+    const pending = generateChatResponse({question: "Bảo hành bao lâu?", productId: "gptapbh1d"});
+    await vi.advanceTimersByTimeAsync(latency);
+    const result = await pending;
+    expect(result).toMatchObject({answerStyle: "ai", provider: "router"});
+    expect(Date.now() - started).toBe(latency);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("can explicitly select fast local answers without losing facts", async () => {
+    vi.stubEnv("AI_CHAT_STYLE", "fast");
+    const result = await generateChatResponse({question: "Bảo hành bao lâu?", productId: "gptapbh1d"});
+    expect(result.answer).toContain("1 ngày");
+    expect(dependencies.routerChat).not.toHaveBeenCalled();
+  });
+});

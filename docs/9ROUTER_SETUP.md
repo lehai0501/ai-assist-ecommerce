@@ -36,8 +36,10 @@ AI_ROUTER_API_KEY=
 AI_ROUTER_MODEL=cx/gpt-reserve
 AI_ROUTER_WIRE_API=responses
 AI_ROUTER_TIMEOUT_MS=60000
+AI_CHAT_MODEL=cx/gpt-5.6-luna
+AI_CHAT_TIMEOUT_MS=8000
+AI_CHAT_STYLE=natural
 AI_ROUTER_FALLBACK_TO_MOCK=true
-AI_ROUTER_GENERATE_ANSWER=false
 ADMIN_COOKIE_SECURE=false
 ```
 
@@ -45,7 +47,7 @@ ADMIN_COOKIE_SECURE=false
 
 `AI_ROUTER_WIRE_API=responses` khop voi cau hinh Codex/9router trong `config.toml` (`wire_api = "responses"`). Neu mot ban 9router chi expose Chat Completions, dat `AI_ROUTER_WIRE_API=chat_completions`. Co the dung alias `NINE_ROUTER_BASE_URL` va `NINE_ROUTER_MODEL`, nhung nen giu bien `AI_ROUTER_*` trong project de de theo doi.
 
-Model mac dinh la `cx/gpt-reserve` de giam tai nguyen va van dap ung JSON/content demo. `AI_ROUTER_GENERATE_ANSWER=false` de chatbot chi goi mot lan 9router, sau do dung cau tra loi da grounded o backend; dat `true` neu muon them mot lan goi de model viet lai cau tra loi nhung se cham hon dang ke. Neu model nay khong co trong tai khoan 9router, doi sang mot model co trong ket qua `/v1/models`, vi du `cx/gpt-5.6-luna`.
+Chatbot dung model rieng `AI_CHAT_MODEL=cx/gpt-5.6-luna`, `AI_CHAT_TIMEOUT_MS=8000`, `AI_CHAT_STYLE=natural`. Them ba bien nay vao `.env.local`; Content Studio tiep tuc dung `AI_ROUTER_MODEL=cx/gpt-reserve`. Moi cau tra loi chi goi AI toi da mot lan: dien dat tu van khi da ro nhu cau, hoac phan loai neu chua ro. Backend chon goi va khoa cac du kien thuong mai. Qua han hoac loi viet khong hop le thi tra tu van tu catalog; khong bao dam nha cung cap luon sinh xong truoc tran tam giay. `answerStyle: ai` la loi AI hop le, `local` la loi backend. Chay `npm run test:advisor:live` de kiem tra hoi thoai, thoi gian HTTP va ty le AI/du phong. Bien cu `AI_ROUTER_GENERATE_ANSWER` khong con duoc su dung.
 
 Khi mo website bang domain HTTPS qua tunnel, co the dat `ADMIN_COOKIE_SECURE=true`. Khi demo bang `http://127.0.0.1:4173`, giu `false` de cookie dang nhap hoat dong tren local.
 

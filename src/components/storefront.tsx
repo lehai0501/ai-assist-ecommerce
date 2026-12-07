@@ -496,7 +496,7 @@ function AskAiWidget({locale, product}: {locale: Locale; product: Product | null
 
   async function ask(text: string) {
     if (!text || loading) return;
-    const history = messages.slice(-8).map((message) => ({role: message.role, content: message.text}));
+    const history = messages.filter((message) => !message.retryQuestion).slice(-20).map((message) => ({role: message.role, content: message.text}));
     setMessages((current) => [...current, {role: "user", text}]);
     setQuestion("");
     setLoading(true);

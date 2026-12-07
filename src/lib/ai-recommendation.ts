@@ -1,3 +1,5 @@
+import {parseBudget, parseDurationMonths, fitsDuration, durationRange} from "./advisor-language";
+export {parseBudget, parseDurationMonths} from "./advisor-language";
 import {DEFAULT_ADVISOR_SETTINGS, type AdvisorSettings, type ProductEconomics} from "./advisor-types";
 import type {Product} from "./types";
 
@@ -23,44 +25,14 @@ function tokenSet(value: string) {
   return new Set(normalize(value).split(" ").filter(Boolean));
 }
 
-export function parseBudget(question: string) {
-  const text = normalize(question);
-  const million = text.match(/(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b/);
-  if (million) return Math.round(Number(million[1].replace(",", ".")) * 1_000_000);
-  const thousand = text.match(/(\d+(?:[.,]\d+)?)\s*(?:k|nghin|ngan)\b/);
-  if (thousand) return Math.round(Number(thousand[1].replace(",", ".")) * 1_000);
-  const currency = text.match(/(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:d|vnd|dong)\b/);
-  return currency ? Number(currency[1].replace(/[.,]/g, "")) : null;
-}
-
-export function parseDurationMonths(value: string) {
-  const text = normalize(value);
-  const years = text.match(/\b(\d+(?:[.,]\d+)?)\s*nam\b/);
-  if (years) return Math.max(1, Math.round(Number(years[1].replace(",", ".")) * 12));
-  const months = text.match(/\b(\d+(?:[.,]\d+)?)\s*thang\b/);
-  if (months) return Math.max(1, Math.round(Number(months[1].replace(",", "."))));
-  const days = text.match(/\b(\d+)\s*ngay\b/);
-  return days ? Math.max(1, Math.round(Number(days[1]) / 30)) : null;
-}
-
-function productDurationRange(value?: string) {
-  const text = normalize(value || "");
-  const yearRange = text.match(/(\d+(?:[.,]\d+)?)\s*(?:-|den)\s*(\d+(?:[.,]\d+)?)\s*nam/);
-  if (yearRange) return [Math.round(Number(yearRange[1].replace(",", ".")) * 12), Math.round(Number(yearRange[2].replace(",", ".")) * 12)];
-  const monthRange = text.match(/(\d+(?:[.,]\d+)?)\s*(?:-|den)\s*(\d+(?:[.,]\d+)?)\s*thang/);
-  if (monthRange) return [Math.round(Number(monthRange[1].replace(",", "."))), Math.round(Number(monthRange[2].replace(",", ".")))];
-  const duration = parseDurationMonths(text);
-  return duration === null ? null : [duration, duration];
-}
-
 const ignored = new Set(["cho", "minh", "toi", "can", "tim", "goi", "san", "pham", "duoi", "ngan", "sach", "gia"]);
 const genericTokens = new Set(["cong", "cu", "dung", "trong", "mot", "thang", "ngay", "nam", "bao", "nhieu", "phu", "hop", "tu", "van", "toi", "muon", "tim", "can", "goi", "san", "pham", "gia", "duoi", "ngan", "sach"]);
 
 function publicBenefits(base: Product, product: Product) {
+  if (normalize(base.category) !== normalize(product.category)) return [];
   const benefits: string[] = [];
-  if (product.duration && product.duration !== base.duration) benefits.push(`thời hạn ${product.duration}`);
-  if (product.warranty && product.warranty !== base.warranty) benefits.push(product.warranty.toLocaleLowerCase("vi"));
-  if (product.availability === "available" && base.availability === "low_stock") benefits.push("tồn kho ổn định hơn");
+  if (product.duration && (durationRange(product.duration)?.[0] || 0) > (durationRange(base.duration || "")?.[1] || 0)) benefits.push(`thời hạn ${product.duration}`);
+  if (product.warranty && (durationRange(product.warranty)?.[0] || 0) > (durationRange(base.warranty || "")?.[1] || 0)) benefits.push(product.warranty.toLocaleLowerCase("vi"));
   return benefits.slice(0, 2);
 }
 
@@ -81,36 +53,33 @@ export function recommendFromCatalog(
   question: string,
   settings: AdvisorSettings = DEFAULT_ADVISOR_SETTINGS,
   economics: Record<string, ProductEconomics | undefined> = {},
-  options: {allowDemoProduct?: boolean; includeAllCandidates?: boolean} = {},
+  options: {allowDemoProduct?: boolean; includeAllCandidates?: boolean; budgetMax?: number | null; durationMonths?: number | null; trustedCandidates?: boolean} = {},
 ) {
   const normalizedQuestion = normalize(question);
   const expandedQuestion = /\b(ai|tri tue nhan tao|chatgpt|gemini|claude|copilot)\b/.test(normalizedQuestion)
     ? `${normalizedQuestion} chatgpt gemini claude copilot`
     : normalizedQuestion;
   const genericAiRequest = /\b(ai|tri tue nhan tao)\b/.test(normalizedQuestion);
-  const budget = parseBudget(question);
-  const durationMonths = parseDurationMonths(question);
+  const budget = options.budgetMax !== undefined ? options.budgetMax : parseBudget(question);
+  const durationMonths = options.durationMonths !== undefined ? options.durationMonths : parseDurationMonths(question);
   const tokens = expandedQuestion.split(" ").filter((token) => token.length > 2 && !ignored.has(token) && !/^\d+$/.test(token));
   const hasSpecificQuerySignal = tokens.some((token) => !genericTokens.has(token));
   const eligible = products
     .filter((product) => product.availability !== "out_of_stock")
     // The seeded checkout item is for flow testing and must never be sold by the advisor.
     .filter((product) => options.allowDemoProduct || normalize(product.category) !== "demo")
-    .filter((product) => !settings.requireKnownStock || product.stockKnown !== false)
-    .filter((product) => !product.stockKnown || Number(product.stock) >= settings.minimumStock)
+    .filter((product) => Number.isFinite(product.price) && product.price >= 0)
+    .filter((product) => !settings.requireKnownStock || (product.stockKnown !== false && Number.isFinite(product.stock)))
+    .filter((product) => !Number.isFinite(product.stock) || Number(product.stock) >= Math.max(1, settings.minimumStock))
     .filter((product) => budget === null || product.price <= budget)
-    .filter((product) => {
-      if (durationMonths === null) return true;
-      const range = productDurationRange(product.duration);
-      return range ? durationMonths >= range[0] && durationMonths <= range[1] : false;
-    })
+    .filter((product) => fitsDuration(product.duration, durationMonths))
     .map((product) => {
       const name = `${product.name} ${product.category}`;
       const details = `${product.description} ${product.details || ""} ${product.duration || ""} ${product.warranty || ""}`;
       const nameTokens = tokenSet(name);
       const detailTokens = tokenSet(details);
       const aiBonus = genericAiRequest && ["chatgpt", "gemini", "claude", "copilot", "grok"].some((token) => nameTokens.has(token)) ? 8 : 0;
-      const fitScore = aiBonus + tokens.reduce((total, token) => total + (nameTokens.has(token) ? 6 : 0) + (detailTokens.has(token) ? 2 : 0), 0);
+      const fitScore = (options.trustedCandidates ? 1 : 0) + aiBonus + tokens.reduce((total, token) => total + (nameTokens.has(token) ? 6 : 0) + (detailTokens.has(token) ? 2 : 0), 0);
       return {product, fitScore, profit: profitFor(product, economics)};
     });
 
@@ -162,7 +131,7 @@ export function recommendFromCatalog(
     score: item.score,
     priceDifference: Math.max(0, item.product.price - base.product.price),
     addedBenefits: publicBenefits(base.product, item.product),
-    recommendationType: item.product.price > base.product.price ? "upgrade" : item.product.id === primaryId ? "primary" : "base",
+    recommendationType: item.product.price > base.product.price && normalize(item.product.category) === normalize(base.product.category) && publicBenefits(base.product, item.product).length > 0 ? "upgrade" : item.product.id === primaryId ? "primary" : "base",
   }));
 
   const primary = recommendations[0];

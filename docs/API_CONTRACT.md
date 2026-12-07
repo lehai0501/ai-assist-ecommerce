@@ -26,7 +26,25 @@ POST /api/chat
 ```
 
 `productId` co the la `null` khi chat tu trang chu. Khi chat trong trang chi tiet san pham, frontend gui ID cua san pham hien tai.
-`question` toi da 300 ky tu. Backend dung cac luot `user` trong 8 tin gan nhat de giu nhu cau khi khach bo sung ngan sach hoac thoi han.
+`question` phai la chuoi khong rong, toi da 300 ky tu. JSON sai, body null va productId khong phai chuoi tra 400. Backend dung toi da 20 tin gan nhat de giu nhu cau khi khach bo sung ngan sach hoac thoi han. Noi dung assistant chi dung de xac dinh goi vua nhac va phuong an da de nghi; gia, chinh sach va ton kho luon doc lai tu catalog.
+
+### Nghiep vu hoi thoai
+
+- Nho nhu cau qua cac cau ngan nhu `100k`, `mot thang`, `goi do`. Khi doi linh vuc, bo ngan sach/thoi han cu. Rang buoc moi thay the rang buoc cu.
+- Phan biet thoi han su dung, thoi gian bao hanh va tuoi tai khoan. Khong hieu 4K/8K cua video la gia tien.
+- Hoi ro khi thieu nhu cau, giai tri chua ro loai, hoac co nhieu bien the voi chinh sach khac nhau. Khong goi y san pham ngau nhien.
+- Tra loi gia, kich hoat, thiet bi, bao hanh, hoan tien va dieu kien tu description/details/policy/faq hien tai. Neu catalog thieu thong tin thi noi chua xac nhan.
+- Kiem tra dieu kien LinkedIn, YouTube Family, gioi han thiet bi, hinh thuc tai khoan/nhom va yeu cau ky thuat cua source bot truoc khi de xuat mua.
+- So sanh cac nhom duoc hoi, giu goi co ban, chi gan nhan nang goi khi co quyen loi tang them trong cung nhom. Hien chenh lech gia va pham vi bao hanh; khong coi gia cao hon la tot hon.
+- Chi doi thoi han/ngan sach khi khach chap nhan phuong an cu the. Khong tu dat don hoac thanh toan khi khach noi `chot`.
+- `needsClarification: true` danh cho truong hop can cau tra loi de tiep tuc. Cau hoi tuy chon sau mot de xuat hop le nam trong `answer`, khong an cac the san pham.
+- Chat goi model toi da mot lan: nhu cau da ro thi AI dien dat cac khoi du kien khoa; nhu cau chua ro thi model phan loai co trich dan, backend tra tu van ngay sau do. Khong goi them writer sau phan loai. `AI_CHAT_MODEL=cx/gpt-5.6-luna`, `AI_CHAT_TIMEOUT_MS=8000`, `AI_CHAT_STYLE=natural`. Timeout thuc te con bi gioi han boi ngan sach 7800ms tinh tu dau service; thoi gian mang va tai catalog co the lam tong HTTP lau hon. `answerStyle: ai` la loi AI hop le; `local` la loi backend. Qua han tra `fallbackReason: AI_CHAT_DEADLINE` va huy request model. Header `Server-Timing` ghi thoi gian xu ly. Content Studio van dung `AI_ROUTER_MODEL`. Bien cu `AI_ROUTER_GENERATE_ANSWER` khong con duoc su dung.
+- Cau hoi tim bao hanh dai hon se xep lai cac goi con hang theo pham vi/so thang bao hanh, khong doc lai chinh sach goi cu. Chi dua goi trong ngan sach vao the de xuat; co the neu mot lua chon vuot ngan sach de khach can nhac, kem chenh voi ngan sach va chenh voi goi co ban. Cau dong y ngan chi cap nhat ngan sach khi ngay truoc do co de nghi tang cu the; tu choi thi dung moi nang. Hoi loi ich khong phai dong y tang tien. Bao hanh toi thieu duoc giu qua cac luot, tach biet thoi han su dung. Xem `docs/ADVISOR_PLAYBOOK.md` de biet cac tinh huong nghiem thu.
+- Theo doi uu tien dung thu, tiet kiem, an tam va lau dai; uu tien moi thay uu tien cu. Khi khach tu choi nang goi, giu goi co ban. Khi xuong goi, noi ro tien giam va quyen loi danh doi. Khi doi linh vuc, xoa uu tien cu.
+- Gia quy doi theo thang chi dung khi co thoi han cu the, lay thoi han toi thieu cua goi co khoang (vi du 6-7 thang lay 6). Luon noi tong tien tra truoc va khong goi do la goi tra hang thang. So sanh khac nhom khong gan nhan nang goi.
+- Tu van nang goi khong vuot ngan sach khach da neu. Cau `bu them 50k` duoc tinh tu goi vua thao luan, khong hieu thanh tong ngan sach 50k. Kiem tra ton kho va dieu kien truoc khi tinh loi ich nang goi.
+
+Kiem thu hoi thoai truc tiep tren server dang chay: `npm run test:advisor:live`. Script mac dinh dung catalog demo cua website va `http://127.0.0.1:4173`; co the doi URL bang `DEMO_BASE_URL`. Bo unit/integration test day du chay trong `npm run check`.
 
 ### Response thanh cong
 

@@ -8,6 +8,7 @@
     "start": "next start --hostname 127.0.0.1 --port 4173",
     "build": "next build",
     "demo:smoke": "node scripts/demo-smoke.mjs",
+    "test:advisor:live": "node scripts/advisor-smoke.mjs",
     "lint": "eslint",
     "test": "node --test test/*.test.js && vitest run",
     "check": "node --check recommendation.js && node --check content-generation.js && node --check server.mjs && npm test && eslint && next build"
