@@ -14,7 +14,8 @@ type RouterResponsesResponse = {
   model?: string;
   output?: Array<{
     type?: string;
-    content?: Array<{type?: string; text?: unknown}>;
+    status?: string;
+    content?: Array<{type?: string; text?: unknown; annotations?: Array<{type?: string; url?: string; title?: string}>}>;
   }>;
   usage?: {input_tokens?: number; output_tokens?: number; total_tokens?: number};
 };
@@ -46,8 +47,9 @@ export function getRouterRuntimeStatus() {
   };
 }
 
-export async function routerChat(messages: RouterMessage[], options: {json?: boolean; temperature?: number; maxTokens?: number; timeoutMs?: number; model?: string; signal?: AbortSignal; reasoningEffort?: "low"} = {}) {
+export async function routerChat(messages: RouterMessage[], options: {json?: boolean; webSearch?: boolean; schema?: {name: string; schema: Record<string, unknown>}; temperature?: number; maxTokens?: number; timeoutMs?: number; model?: string; signal?: AbortSignal; reasoningEffort?: "low"} = {}) {
   const isResponses = routerWireApi === "responses";
+  if (options.webSearch && !isResponses) throw routerError("AI_WEB_SEARCH_REQUIRES_RESPONSES");
   const body: Record<string, unknown> = isResponses
     ? {
         model: options.model || routerModel,
@@ -63,6 +65,16 @@ export async function routerChat(messages: RouterMessage[], options: {json?: boo
       };
   // Some providers behind 9router ignore or delay response_format. Callers still
   // validate JSON after receiving the model text, so the prompt remains portable.
+  if (options.schema) {
+    const format = {type: "json_schema", name: options.schema.name, strict: true, schema: options.schema.schema};
+    if (isResponses) body.text = {format};
+    else body.response_format = {type: "json_schema", json_schema: {name: format.name, strict: true, schema: format.schema}};
+  }
+  if (options.webSearch) {
+    body.tools = [{type: "web_search"}];
+    body.tool_choice = "required";
+    body.include = ["web_search_call.action.sources"];
+  }
   if (options.reasoningEffort) {
     if (isResponses) body.reasoning = {effort: options.reasoningEffort};
     else body.reasoning_effort = options.reasoningEffort;
@@ -98,5 +110,8 @@ export async function routerChat(messages: RouterMessage[], options: {json?: boo
         .join("\n")
     : payload.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw routerError("AI_ROUTER_EMPTY_RESPONSE");
-  return {content: content.trim(), model: String(payload.model || options.model || routerModel), usage: payload.usage || null};
+  const webSearchPerformed = Boolean(payload.output?.some((item) => item.type === "web_search_call" && item.status === "completed"));
+  const webSources = payload.output?.flatMap((item) => item.content || []).flatMap((item) => item.annotations || [])
+    .flatMap((annotation) => annotation.type === "url_citation" && typeof annotation.url === "string" ? [{url: annotation.url, title: annotation.title || annotation.url}] : []) || [];
+  return {content: content.trim(), model: String(payload.model || options.model || routerModel), usage: payload.usage || null, webSearchPerformed, webSources};
 }

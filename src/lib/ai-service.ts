@@ -91,7 +91,7 @@ export async function generateContentResponse(product: Product, options: Content
         },
         {
           role: "user",
-          content: JSON.stringify({product: {id: product.id, name: product.name, description: product.description, details: product.details, duration: product.duration, warranty: product.warranty, availability: product.availability, stock: product.stock}, options}),
+          content: JSON.stringify({product: {id: product.id, name: product.name, price: product.price, currency: product.currency, description: product.description, details: product.details, policy: product.policy, duration: product.duration, warranty: product.warranty, availability: product.availability, stock: product.stock}, options}),
         },
       ], {temperature: 0.4, maxTokens: 1200});
       const generated = parseRouterJson<Record<string, unknown>>(response.content);

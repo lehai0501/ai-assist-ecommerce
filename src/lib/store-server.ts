@@ -8,6 +8,7 @@ import bannersSnapshot from "../../public/demo-assets/banners.json";
 import productsSnapshot from "../../public/demo-assets/products.json";
 import type {Banner, Locale, Order, OrderResponse, Product} from "./types";
 import {createVietQrDataUrl} from "./vietqr";
+import {getPublishedProducts} from "./product-workspace-store";
 
 const RUNTIME_DIR = path.join(process.cwd(), "mock-data");
 const RUNTIME_FILE = path.join(RUNTIME_DIR, "runtime.json");
@@ -84,8 +85,8 @@ function secretMatches(value: string, encoded?: string) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-function products() {
-  return productsSnapshot.products as Product[];
+async function products() {
+  return [...productsSnapshot.products as Product[], ...await getPublishedProducts()];
 }
 
 function sessionAccount(runtime: RuntimeData, sessionToken?: string | null) {
@@ -170,7 +171,7 @@ export function normalizeStoreLocale(value: string | null | undefined): Locale {
 }
 
 export async function getProducts(locale: string | null | undefined) {
-  return {success: true, locale: normalizeStoreLocale(locale), products: products().map((product) => ({...product}))};
+  return {success: true, locale: normalizeStoreLocale(locale), products: (await products()).map((product) => ({...product}))};
 }
 
 export async function getBanners(locale: string | null | undefined) {
@@ -198,7 +199,7 @@ export async function createOrder(input: {
   const existing = runtime.orders.find((item) => item.idempotencyKey === input.idempotencyKey);
   if (existing) return {success: true, order: existing.order, accessToken: existing.accessToken};
 
-  const product = products().find((item) => item.id === input.productId);
+  const product = (await products()).find((item) => item.id === input.productId);
   if (!product) throw storeError("PRODUCT_NOT_FOUND", 404);
   const quantity = Number(input.quantity);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) throw storeError("INVALID_QUANTITY", 400);

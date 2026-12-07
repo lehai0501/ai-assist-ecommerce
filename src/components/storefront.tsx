@@ -717,6 +717,7 @@ function AccountView({copy, locale}: AccountViewProps) {
         ACCOUNT_PASSWORD_INVALID: copy.accountPasswordRule,
         ACCOUNT_NAME_INVALID: copy.accountInvalidName,
         ACCOUNT_INVALID: copy.accountInvalidCredentials,
+        ACCOUNT_LOGIN_FAILED: copy.accountInvalidCredentials,
         AUTH_UNAVAILABLE: copy.accountUnavailable,
       };
       setError(messages[code] || copy.accountGenericError);

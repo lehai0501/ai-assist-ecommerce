@@ -126,6 +126,21 @@ Hai route nay yeu cau session admin. Payload luu cac tuy chon:
 
 ## 3. Sinh noi dung san pham
 
+### Tao san pham moi trong admin
+
+Luong mac dinh tai `/admin`: nhap thong tin san pham moi -> bam **Tao mo ta bang AI** -> bo sung cau tra loi neu thieu -> sua va duyet mo ta -> **Duyet va dang ban**.
+
+- `POST /api/admin/products/draft` (session admin): body `{product: {name, category, price, stock, availability, duration, warranty, description?, policy?}, keywords?, tone, length}`. `description` la thong tin bo sung/tra loi cau hoi, khong bat buoc viet san mo ta.
+- Thieu ten, danh muc, gia, ton kho, tinh trang, thoi han hoac bao hanh tra `422`, `errorCode: PRODUCT_INFO_REQUIRED`, `questions: [{field, question}]`. Khong goi model hay tu dien truong thieu. `Khong bao hanh` phai duoc nguoi ban xac nhan ro.
+- Backend goi cong cu `web_search` goc cua 9router qua Responses API (tool_choice required), tim theo ten/phien ban, uu tien nguon chinh thuc va giu toi da 6 URL tu metadata citation cua cong cu. Chi chap nhan khi co `web_search_call` completed; link model tu viet trong text khong duoc coi la bang chung. Tham khao bo cuc cua toi da 3 san pham trong shop. Trang web va mo ta mau la du lieu, khong phai chi dan. Gia, thoi han, bao hanh, ton kho va dieu kien goi chi lay tu nguoi ban.
+- AI tra Structured Output: mo ta ngan, mo ta chi tiet, cau hoi bo sung va trich dan nguon. Backend kiem tra quote co that trong bao cao nghien cuu web; day khong phai kiem chung doc lap tung cau tren trang goc. Admin xem URL va trich dan truoc khi duyet. Neu khong co nguon va nguoi ban chua bo sung tinh nang, hoi them; khong tu tao quyen loi. Neu AI can xac nhan phien ban/hinh thuc goi thi cung tra `422`.
+- Response `201` chua `draft`, `research` (nguon tu web_search cua 9router va mau shop), `citations`, `validation`, `provider`. Draft chua duoc dua vao catalog.
+- `POST /api/admin/products` (session admin): `{draftId, description, details}`. Backend doc lai du kien san pham tu ban nhap da luu, kiem tra mo ta sua, sau do dang ban. Gui lai cung `draftId` tra cung san pham, khong tao trung. Khong nhan gia/bao hanh/ton kho tu payload duyet.
+- Ban nhap va san pham moi luu trong `mock-data/product-workspace.json`, khong commit Git. San pham da dang xuat hien trong catalog, chi tiet va checkout demo; ban nhap va nguon tham khao chi hien trong admin.
+- Luong nay ho tro `STORE_BACKEND_MODE=mock` voi AI `router` hoac `mock`; Core API/AI remote chua co hop dong tao moi, tra `501`. Che do mock khong goi web va chi viet tu thong tin nguoi ban, hien ro nguon mau cuc bo. Neu 9router loi, chi fallback khi da co thong tin bo sung cua nguoi ban.
+
+Endpoint cu ben duoi van duoc giu de sinh noi dung cho ID catalog hien co va cho cac smoke test.
+
 ### Endpoint
 
 ```text

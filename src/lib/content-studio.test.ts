@@ -40,4 +40,8 @@ describe("Content Studio locked facts", () => {
     expect(result.validation.passed).toBe(false);
     expect(result.validation.changedKeys).toContain("price");
   });
+  it("checks storefront labels and unsupported lifetime warranty promises", () => {
+    expect(validateGeneratedDraftFacts(product, {details: "Giá bán: 1đ. Thời hạn sử dụng: 99 năm. Bảo hành trọn đời."}).changedKeys)
+      .toEqual(expect.arrayContaining(["price", "duration", "warranty"]));
+  });
 });

@@ -60,16 +60,19 @@ export function validateGeneratedDraftFacts(product: Product, draft: unknown, so
   for (const [, value] of text.matchAll(/^\s*tên(?: sản phẩm)?\s*:\s*([^\r\n;]+)/gimu)) {
     if (normalizeFact(value.replace(/\.$/, "")) !== normalizeFact(product.name)) changed.add("name");
   }
-  for (const [, value, unit] of text.matchAll(/\bgiá\s*(?:là\s*|:\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(₫|đồng|vnđ|vnd|đ|k|nghìn|ngàn|triệu)(?!\p{L})/giu)) {
+  for (const [, value, unit] of text.matchAll(/\bgiá(?:\s+bán)?\s*(?:là\s*|:\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(₫|đồng|vnđ|vnd|đ|k|nghìn|ngàn|triệu)(?!\p{L})/giu)) {
     if (parseMentionedPrice(value, unit) !== product.price) changed.add("price");
   }
   for (const [, value] of text.matchAll(/(?:tồn kho|số lượng còn|còn)\s*(?:là\s*|:\s*)?(\d+)\s*(?:sản phẩm|suất|slot)?\b/giu)) {
     if (product.stockKnown !== false && Number(value) !== Number(product.stock)) changed.add("stock");
   }
-  for (const [, label, value] of text.matchAll(/(thời hạn|bảo hành)\s*(?:là\s*|:\s*)?([\d.,]+\s*(?:ngày|tháng|năm))/giu)) {
+  for (const [, label, value] of text.matchAll(/(thời hạn(?:\s+sử dụng)?|bảo hành)\s*(?:là\s*|:\s*)?([\d.,]+\s*(?:ngày|tháng|năm))/giu)) {
     const key = normalizeFact(label) === "baohanh" ? "warranty" : "duration";
     const expected = key === "warranty" ? product.warranty : product.duration;
     if (expected && !normalizeFact(expected).includes(normalizeFact(value)) && !normalizeFact(value).includes(normalizeFact(expected))) changed.add(key);
+  }
+  for (const [, value] of text.matchAll(/bảo hành\s*(?:là\s*|:\s*)?(trọn đời|vĩnh viễn|lifetime)/giu)) {
+    if (!normalizeFact(product.warranty).includes(normalizeFact(value))) changed.add("warranty");
   }
   for (const [, value] of text.matchAll(/tình trạng\s*(?:là\s*|:\s*)?(còn hàng|hết hàng|sắp hết)/giu)) {
     if (normalizeFact(value) !== normalizeFact(availabilityLabel(product))) changed.add("availability");
