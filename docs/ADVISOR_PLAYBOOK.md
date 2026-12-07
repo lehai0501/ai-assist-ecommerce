@@ -11,6 +11,20 @@ Backend giu quyet dinh thuong mai; model dien dat dua tren du kien da khoa. Gia,
 - "Goi 105k" la tham chieu san pham, khong tu thay ngan sach. "Cai thu hai" chon theo thu tu cac goi vua nhac. Neu khong ro, hoi lai thay vi chon dai.
 - Tach ngan sach moi thang khoi tong tra truoc; khong coi gia quy doi la hinh thuc tra gop.
 
+## Bo ngu canh cho AI
+
+Intent model duoc nap bo few-shot tai `src/lib/advisor-training.ts` voi cac cach noi doi
+thuong gap trong tieng Viet: viet tat, loi noi tiep ngan, doi chu de, sua ngan sach,
+tu choi nang goi, lo ngai gia, dieu kien tai khoan, so thiet bi, bao hanh, thoi han,
+hoan tien, ho tro don da mua va cau hoi tinh nang chua co du lieu. Bo nay chi day model
+cach doc ngon ngu; backend van loc san pham, tinh gia, kiem tra ton kho va chen facts.
+
+Moi request router duoc gui kem toi da 12 luot gan nhat cung voi `purpose`, nhom bi loai
+tru, ngan sach linh hoat, thoi han, bao hanh toi thieu, priority, objection va cac rang
+buoc da xac nhan. Writer chi nhan toi da 8 luot cua user, bo qua prose catalog cu, va
+khong duoc tu them fact vao placeholder. Khi them case moi, them ca vi du ngon ngu va
+test boundary de dam bao model khong duoc tu y thay doi catalog.
+
 ## Tim goi va nang goi
 
 - Loc dung nhu cau, thoi han, dieu kien tai khoan, ton kho va ngan sach truoc khi xep hang. So sanh bao hanh theo gio/ngay/thang, tach voi thoi han su dung.

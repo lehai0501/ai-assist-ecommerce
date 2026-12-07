@@ -36,6 +36,22 @@ describe("router consultation boundary", () => {
     const result = await generateChatResponse({question: "Mình lên visual cho chiến dịch cho shop, có 100k"});
     expect(result.recommendations[0].productId).toBe("canvaprobhf");
   });
+  it("gives the intent model richer confirmed context and up to twelve recent turns", async () => {
+    const history = Array.from({length: 14}, (_, index) => ({
+      role: index % 2 ? "assistant" as const : "user" as const,
+      content: index === 12 ? "Không muốn Gemini, mình dùng đều cho công việc" : `Tin nhắn ${index}`,
+    }));
+    dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["canva"], evidence: "lên visual cho chiến dịch"})});
+    await generateChatResponse({question: "Mình lên visual cho chiến dịch cho shop, có 100k", history});
+    const messages = dependencies.routerChat.mock.calls[0][0];
+    const payload = JSON.parse(messages[1].content);
+    expect(payload.history).toHaveLength(12);
+    expect(payload.confirmedContext).toEqual(expect.objectContaining({budgetMax: 100_000, flexibleBudget: false}));
+    expect(payload.confirmedContext).toHaveProperty("profile");
+    expect(payload.confirmedContext).toHaveProperty("constraints");
+    expect(messages[0].content).toContain("Ví dụ few-shot");
+    expect(messages[0].content).toContain("Mua rồi nhưng chưa đăng nhập được");
+  });
   it("rejects evidence invented by the model", async () => {
     dependencies.routerChat.mockResolvedValue({content: JSON.stringify({categories: ["canva"], evidence: "thiết kế"})});
     expect((await generateChatResponse({question: "Chưa biết mua gì"})).recommendations).toHaveLength(0);
@@ -114,6 +130,18 @@ describe("router consultation boundary", () => {
     expect(JSON.stringify(payload)).not.toContain("ANCIENT_CATALOG_TEXT");
     expect(payload.intent.budgetMax).toBe(150_000);
     expect(payload.facts.primary).toContain("160.000đ");
+  });
+  it("passes the writer a customer profile and more user turns without assistant catalog prose", async () => {
+    const history = Array.from({length: 12}, (_, index) => ({
+      role: index % 2 ? "assistant" as const : "user" as const,
+      content: index % 2 ? `CATALOG_PROSE_${index}` : index === 10 ? "Mình muốn dùng thử trước" : `Nhu cầu ${index}`,
+    }));
+    await generateChatResponse({question: "ChatGPT dưới 200k", history});
+    const payload = JSON.parse(dependencies.routerChat.mock.calls[0][0][1].content);
+    expect(payload.history).toHaveLength(6);
+    expect(payload.history.every((entry: {role: string}) => entry.role === "user")).toBe(true);
+    expect(JSON.stringify(payload)).not.toContain("CATALOG_PROSE");
+    expect(payload.customerProfile).toEqual(expect.objectContaining({priority: "trial", purpose: expect.any(String)}));
   });
   it("still lets the model answer a factual follow-up in natural mode", async () => {
     const result = await generateChatResponse({question: "Bảo hành bao lâu?", productId: "gptapbh1d"});
